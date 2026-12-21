@@ -1,0 +1,1165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Éanna Watch Party — Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #3c2d64; --panel: #4a387d; --panel2: #584294; --line: #6d54b2; --text: #f1eeff; --muted: #a59fd0;
+    --violet: #7b5cff; --violet2: #a367af; --blue: #3a46e0; --orange: #d0653c; --green: #2fbf71; --red: #ff4d5e;
+    --grad: linear-gradient(90deg, #5b4799, #7656a3 55%, #a367af);
+    --sans: 'Montserrat', Arial, sans-serif; --cond: 'Oswald', 'Arial Narrow', sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; }
+  button, input, select, textarea { font-family: inherit; font-size: inherit; color: inherit; }
+  a { color: #cfc4ea; }
+
+  header { position: sticky; top: 0; z-index: 10; background: rgba(60,45,100,.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .hrow { display: flex; align-items: center; gap: 10px; padding: 10px 14px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; font-size: 13px; }
+  .brand img { width: 34px; height: 34px; border-radius: 50%; background: #fff; object-fit: contain; }
+  .mini { display: flex; align-items: center; gap: 8px; margin-left: auto; font: 700 22px var(--cond); white-space: nowrap; }
+  .mini .q { background: var(--grad); padding: 1px 10px; border-radius: 8px; font-size: 18px; }
+  .mini small { font: 800 12px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .conn { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .conn i { width: 10px; height: 10px; border-radius: 50%; background: #6b6590; }
+  .conn.ok i { background: var(--green); box-shadow: 0 0 0 3px rgba(47,191,113,.25); }
+  .conn.wait i { background: #e3875f; }
+  .conn.err i { background: var(--red); }
+  nav { display: flex; gap: 4px; padding: 0 10px; overflow-x: auto; }
+  nav button { background: none; border: 0; padding: 10px 12px; font-weight: 800; color: var(--muted); border-bottom: 3px solid transparent; cursor: pointer; text-transform: uppercase; font-size: 12px; letter-spacing: 1px; white-space: nowrap; }
+  nav button.on { color: #fff; border-color: var(--orange); }
+
+  main { padding: 14px; max-width: 1500px; margin: 0 auto; }
+  .tab { display: none; }
+  .tab.on { display: block; }
+  .cols { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1100px) { .cols.two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
+  section > h3 { margin: 0 0 12px; font-size: 12px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  section > h3 .r { margin-left: auto; }
+  .hint { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 6px 0 0; }
+
+  .btn { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; font-weight: 800; cursor: pointer; transition: transform .06s, background .15s; text-transform: uppercase; font-size: 12px; letter-spacing: .5px; }
+  .btn:hover { background: #684faf; }
+  .btn:active { transform: scale(.96); }
+  .btn.on { background: var(--orange); border-color: var(--orange); color: #fff; }
+  .btn.pri { background: var(--grad); border: 0; color: #fff; }
+  .btn.warn { border-color: #6a2a3a; color: #ff9aa6; }
+  .btn.warn.arm { background: var(--red); color: #fff; }
+  .btn.sm { padding: 6px 9px; font-size: 11px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .row.g { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+
+  .qbtns { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .qbtns .btn { font: 700 18px var(--cond); padding: 8px 0; }
+  .barbtns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr)); gap: 6px; }
+  .barbtns .btn { padding: 12px 8px; }
+
+  .players { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(165px, 100%), 1fr)); gap: 8px; }
+  .pc { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .pc .top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 40px; }
+  .pc .jr { width: 32px; height: 36px; flex: none; }
+  .pc .jr svg { width: 100%; height: 100%; }
+  .pc .nm { flex: 1; min-width: 0; font-weight: 800; font-size: 13px; line-height: 1.15; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .pc .pts { flex: none; font: 700 22px var(--cond); min-width: 34px; text-align: right; }
+  .pc .pts small { font: 700 10px var(--sans); color: var(--muted); display: block; margin-top: -2px; }
+  .pc .b3 { display: grid; grid-template-columns: .75fr 1fr 1fr 1fr; gap: 5px; }
+  .pc .b3 .btn.minus { font-size: 16px; background: #523e89 !important; color: #ff9aa6; border-color: #4a2a44; }
+  .pc .b3 .btn.minus:hover { background: #5a2236 !important; color: #fff; }
+  .pc .b3 .btn { font: 700 20px var(--cond); padding: 8px 0; background: #6c52b1; }
+  .pc .b3 .btn:hover { background: var(--violet); }
+  .pc.team { border-style: dashed; }
+  .pc.opp { background: #513d88; border-color: #6f56b3; }
+  .pc.opp .b3 .btn { background: #674dac; }
+  .pc.opp .b3 .btn:hover { background: var(--blue); }
+  .logo-s { width: 36px; height: 36px; border-radius: 50%; background: #fff; display: grid; place-items: center; overflow: hidden; flex: none; }
+  .logo-s img { width: 100%; height: 100%; object-fit: contain; }
+  .logo-s span { font: 700 12px var(--cond); color: #584293; }
+
+  .moments { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr)); gap: 6px; }
+  .moments .btn { padding: 12px 8px; background: #5f48a0; }
+  .keys .k { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; background: var(--panel2); margin-bottom: 6px; cursor: pointer; }
+  .keys .k .box { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line); display: grid; place-items: center; flex: none; }
+  .keys .k.on .box { background: var(--orange); border-color: var(--orange); }
+  .keys .k.on .box::after { content: '✓'; font-weight: 900; color: #fff; }
+  .keys .k span { font-weight: 700; }
+
+  label.f { display: block; margin-bottom: 10px; }
+  label.f > span { display: block; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  input[type=text], input[type=number], input[type=password], select, textarea { width: 100%; background: #382a5e; border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; outline: none; }
+  input:focus, select:focus, textarea:focus { border-color: var(--violet); }
+  input[type=number] { -moz-appearance: textfield; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media (max-width: 520px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+  .check { display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 10px; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: var(--orange); }
+
+  table.ed { width: 100%; border-collapse: collapse; }
+  table.ed th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; padding: 0 4px 6px; }
+  table.ed td { padding: 3px 4px; vertical-align: middle; }
+  table.ed td.n { width: 70px; }
+  table.ed td.p { width: 80px; }
+  table.ed td.x { width: 40px; text-align: right; }
+  table.ed td.j { width: 34px; }
+  table.ed td.j svg { width: 28px; height: 32px; display: block; }
+  .xbtn { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 8px; width: 32px; height: 32px; cursor: pointer; font-size: 16px; }
+  .xbtn:hover { color: #fff; border-color: var(--red); background: rgba(255,77,94,.15); }
+
+  .imgfield { display: flex; align-items: center; gap: 10px; }
+  .imgfield .thumb { width: 64px; height: 64px; border-radius: 12px; background: #fff; display: grid; place-items: center; overflow: hidden; flex: none; }
+  .imgfield .thumb img { width: 100%; height: 100%; object-fit: contain; }
+  .imgfield .thumb.slot img { width: auto; height: auto; max-width: 100%; max-height: 100%; }
+  .imgfield .thumb span { color: #9a90cf; font-size: 10px; font-weight: 800; text-align: center; }
+  .file { position: relative; overflow: hidden; }
+  .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+  #previewWrap { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--line); }
+  #previewWrap iframe { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; border: 0; transform-origin: 0 0; pointer-events: none; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .seg button { background: none; border: 0; padding: 5px 9px; font-size: 11px; font-weight: 800; color: var(--muted); cursor: pointer; text-transform: uppercase; }
+  .seg button.on { background: var(--violet); color: #fff; }
+  .scenebtn.live { box-shadow: 0 0 0 2px var(--red) inset; }
+  .scenebtn .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--red); margin-right: 6px; vertical-align: 1px; }
+  .urlrow { margin-bottom: 10px; }
+  .lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 8px; }
+  .lib-item { display: grid; grid-template-columns: 60px 1fr; gap: 10px; align-items: center; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .lib-item.cur { border-color: var(--orange); box-shadow: 0 0 0 1px var(--orange) inset; }
+  .circ { width: 60px; height: 60px; border-radius: 12px; background: #fff; display: grid; place-items: center; overflow: hidden; }
+  .circ img { width: 100%; height: 100%; object-fit: contain; }
+  .circ span { font: 700 16px var(--cond); color: #584293; }
+  .lib-item .fields { display: grid; grid-template-columns: 1fr 96px; gap: 6px; }
+  .lib-item .fields input[type=text] { padding: 6px 8px; font-size: 13px; }
+  .lib-item .acts { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .lib-item .acts .sz { flex: 1; min-width: 120px; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; color: var(--muted); }
+  input[type=range] { accent-color: var(--orange); width: 100%; }
+  .szrow { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; color: var(--muted); margin-top: 8px; }
+  .szrow output { min-width: 40px; text-align: right; color: var(--text); }
+  select.opppick { width: auto; max-width: 220px; padding: 5px 8px; font-size: 12px; }
+  .urlrow > span { display: block; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  .corr { width: 100%; border-collapse: collapse; }
+  .corr th, .corr td { padding: 3px; text-align: center; }
+  .corr th { font-size: 11px; color: var(--muted); }
+  .corr td:first-child { text-align: left; font-weight: 800; }
+  .corr input { width: 60px; text-align: center; padding: 6px; }
+  .steps { margin: 0; padding-left: 20px; line-height: 1.7; color: #d8d3f5; }
+  .steps b { color: #fff; }
+  code, .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .urlbox { display: flex; gap: 6px; }
+  .urlbox input { font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+  .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(80px); background: #674dac; border: 1px solid var(--violet); padding: 10px 16px; border-radius: 10px; font-weight: 700; transition: transform .25s; z-index: 50; }
+  .toast.on { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div class="brand"><img id="hLogo" alt=""><span>Watch Party Control</span></div>
+    <div class="mini" id="mini"></div>
+    <span class="conn" id="conn" title="OBS connection"><i></i><span>OBS</span></span>
+    <button class="btn" id="undoBtn" data-act="undo">↶ Undo</button>
+  </div>
+  <nav id="nav">
+    <button data-tab="game" class="on">Game</button>
+    <button data-tab="roster">Roster</button>
+    <button data-tab="setup">Teams &amp; slots</button>
+    <button data-tab="text">Phrases</button>
+    <button data-tab="connect">Connect OBS</button>
+  </nav>
+</header>
+
+<main>
+  <!-- GAME -->
+  <div class="tab on" id="tab-game">
+    <div class="cols two">
+      <div>
+        <section id="cdSec">
+          <h3>Countdown (starting soon) <span class="r" id="cdState"></span></h3>
+          <div class="row" style="align-items:flex-end;gap:10px">
+            <div style="font:700 44px var(--cond);min-width:110px" id="cdClock">2:00</div>
+            <label class="f" style="width:110px;margin:0"><span>Minutes</span><input type="number" min="0.5" max="60" step="0.5" data-path="countdownMins"></label>
+            <button class="btn pri" data-act="cdStart">▶ Start</button>
+            <button class="btn" data-act="cdPause">❚❚ Pause</button>
+            <button class="btn" data-act="cdAdd">+30s</button>
+            <button class="btn" data-act="cdReset">Reset</button>
+          </div>
+          <div class="grid3" style="margin-top:12px">
+            <label class="f"><span>Title</span><input type="text" data-path="countdownTitle"></label>
+            <label class="f"><span>Line underneath</span><input type="text" data-path="countdownSub" placeholder="e.g. Tip-off 7:00pm"></label>
+            <label class="f"><span>At 0:00 it says</span><input type="text" data-path="countdownDone"></label>
+          </div>
+          <p class="hint">Start switches OBS to your Starting Soon scene, and at 0:00 it jumps to Live (set the scenes in Connect OBS).</p>
+        </section>
+        <section>
+          <h3>Quarter <span class="r row"><button class="btn sm" data-act="nextq">Start next quarter ›</button></span></h3>
+          <div class="qbtns" id="qbtns"></div>
+        </section>
+        <section>
+          <h3>Big bar</h3>
+          <div class="barbtns" id="barbtns"></div>
+          <div class="row" id="popToggles" style="margin-top:10px"></div>
+          <p class="hint">Scores pop up on their own (switch them off above). "2 min left" stays on until you change quarter or press End of quarter.</p>
+        </section>
+        <section>
+          <h3>OBS scenes <span class="r"><button class="btn sm" data-act="refreshScenes">↻ Refresh</button></span></h3>
+          <div class="barbtns" id="sceneBtns"></div>
+          <p class="hint" id="sceneHint"></p>
+        </section>
+        <section>
+          <h3>Opponent scoring <span class="r"><select class="opppick" title="Pick this game's opponent"></select></span></h3>
+          <div class="players" id="oppScore"></div>
+        </section>
+        <section>
+          <h3 id="eannaHead">Éanna scoring</h3>
+          <div class="players" id="players"></div>
+        </section>
+        <section>
+          <h3>Big moments</h3>
+          <div class="moments" id="moments"></div>
+          <p class="hint">Edit these in Phrases.</p>
+        </section>
+      </div>
+      <div>
+        <section>
+          <h3>Live preview <span class="r row"><span class="seg" id="pvSeg"><button data-act="pvMode" data-m="h">Wide</button><button data-act="pvMode" data-m="v">Vertical</button><button data-act="pvMode" data-m="bug">Break</button><button data-act="pvMode" data-m="vbug">Break V</button></span><button class="btn sm" data-act="togglePreview" id="pvBtn">Hide</button></span></h3>
+          <div id="previewWrap"><iframe id="pv" title="Overlay preview" tabindex="-1"></iframe></div>
+        </section>
+        <section class="keys">
+          <h3 id="keysHead">Keys to victory</h3>
+          <div id="keysList"></div>
+        </section>
+        <section>
+          <h3>Fix the score</h3>
+          <div id="corr"></div>
+          <p class="hint">Type the right number for any quarter. Player points are fixed in Roster.</p>
+          <div class="row" style="margin-top:10px">
+            <button class="btn warn" data-act="resetGame" data-confirm="Tap again to reset">Reset game to 0–0</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROSTER -->
+  <div class="tab" id="tab-roster">
+    <section>
+      <h3>Éanna roster <span class="r row"><button class="btn sm" data-act="sortRoster">Sort by number</button><button class="btn sm pri" data-act="addPlayer">+ Add player</button></span></h3>
+      <table class="ed">
+        <thead><tr><th></th><th>#</th><th>Name</th><th>Pts this game</th><th></th></tr></thead>
+        <tbody id="rosterBody"></tbody>
+      </table>
+      <p class="hint">Changes save straight away. Points here are this game's points: fix a mistake by typing the right number.</p>
+    </section>
+  </div>
+
+  <!-- SETUP -->
+  <div class="tab" id="tab-setup">
+    <div class="cols two">
+      <div>
+        <section>
+          <h3>Teams</h3>
+          <div class="grid2">
+            <div>
+              <label class="f"><span>Éanna full name</span><input type="text" data-path="teams.eanna.name"></label>
+              <label class="f"><span>Éanna short name (on scoreboard)</span><input type="text" data-path="teams.eanna.short"></label>
+              <div class="imgfield" data-img="eannaLogo"></div>
+            </div>
+            <div>
+              <label class="f"><span>Pick from team library</span><select class="opppick" style="max-width:none;width:100%;padding:9px 10px;font-size:14px"></select></label>
+              <label class="f"><span>Opponent full name</span><input type="text" data-path="teams.opp.name"></label>
+              <label class="f"><span>Opponent short name</span><input type="text" data-path="teams.opp.short"></label>
+              <div class="imgfield" data-img="oppLogo"></div>
+            </div>
+          </div>
+          <label class="szrow" style="margin-top:14px">Logo size on Starting Soon &amp; Be Right Back screens (both teams)<input type="range" min="50" max="200" step="5" data-path="screenLogoScale"></label>
+          <p class="hint">Each team's own Size, Left/right and Up/down sliders above work on every screen too.</p>
+          <label class="check" style="margin-top:14px"><input type="checkbox" data-path="eannaFirst"> Show Éanna on the top line</label>
+        </section>
+        <section>
+          <h3>Team library <span class="r row"><button class="btn sm" data-act="libSaveOpp">Save current opponent</button><span class="btn sm pri file">+ Add logos<input type="file" accept="image/*" multiple id="libFiles"></span></span></h3>
+          <p class="hint" style="margin:0 0 10px">Add as many logos as you like at once. Each file becomes a team, named after the file (e.g. <i>Tralee Warriors.png</i>). Then press <b>Use</b> on game day.</p>
+          <div class="lib" id="lib"></div>
+        </section>
+        <section>
+          <h3>Score panel</h3>
+          <div class="grid2">
+            <label class="f"><span>Competition (panel header)</span><input type="text" data-path="competition"></label>
+            <label class="f"><span>Venue line</span><input type="text" data-path="venue"></label>
+          </div>
+        </section>
+      </div>
+      <div>
+        <section>
+          <h3>Keys to victory</h3>
+          <label class="f"><span>Panel title</span><input type="text" data-path="keysTitle"></label>
+          <label class="f"><span>Key 1</span><input type="text" data-path="keys.0"></label>
+          <label class="f"><span>Key 2</span><input type="text" data-path="keys.1"></label>
+          <label class="f"><span>Key 3</span><input type="text" data-path="keys.2"></label>
+          <label class="f"><span>Vertical layout: show the keys panel at the bottom?</span>
+            <select data-path="vBottom"><option value="keys">Yes, show keys to victory</option><option value="none">No, leave it clear for comments</option></select></label>
+        </section>
+        <section>
+          <h3>Bottom ticker <span class="r"><button class="btn sm pri" data-act="addTicker">+ Add item</button></span></h3>
+          <div class="grid2">
+            <label class="f"><span>Label</span><input type="text" data-path="ticker.label"></label>
+            <label class="f"><span>Speed (pixels per second)</span><input type="number" min="20" max="400" step="10" data-path="ticker.speed"></label>
+          </div>
+          <table class="ed"><thead><tr><th>Icon</th><th>Text</th><th></th></tr></thead><tbody id="tickerBody"></tbody></table>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEXT -->
+  <div class="tab" id="tab-text">
+    <div class="cols two">
+      <div>
+        <section>
+          <h3>Score pop-ups</h3>
+          <div class="grid3">
+            <label class="f"><span>+1 says</span><input type="text" data-path="phrases.p1"></label>
+            <label class="f"><span>+2 says</span><input type="text" data-path="phrases.p2"></label>
+            <label class="f"><span>+3 says</span><input type="text" data-path="phrases.p3"></label>
+          </div>
+          <label class="f" style="max-width:220px"><span>Pop-up length (seconds)</span><input type="number" min="1" max="20" step="0.5" data-path="popupSeconds"></label>
+          <label class="check"><input type="checkbox" data-path="popupsEanna"> Show pop-ups when Éanna score</label>
+          <label class="check"><input type="checkbox" data-path="popupsOpp"> Show pop-ups when the opponent scores</label>
+        </section>
+        <section>
+          <h3>Big bar wording</h3>
+          <div class="grid2">
+            <label class="f"><span>Timeout word</span><input type="text" data-path="timeoutWord"></label>
+            <label class="f"><span>Timeout line underneath (team called it)</span><input type="text" data-path="timeoutSub"></label>
+            <label class="f"><span>Timeout line underneath (general timeout)</span><input type="text" data-path="timeoutSubGeneral"></label>
+            <label class="f"><span>Quarter line underneath</span><input type="text" data-path="quarterSub"></label>
+            <label class="f"><span>2-minute badge</span><input type="text" data-path="twoMinText"></label>
+          </div>
+          <h3 style="margin-top:18px">Be right back screens</h3>
+          <div class="grid2">
+            <label class="f"><span>General title</span><input type="text" data-path="brbTitle"></label>
+            <label class="f"><span>General line underneath</span><input type="text" data-path="brbSub"></label>
+            <label class="f"><span>Timeout line underneath</span><input type="text" data-path="brbSubTimeout" placeholder="{team} = who called it"></label>
+            <label class="f"><span>Quarter break / halftime line ({next} = next quarter)</span><input type="text" data-path="brbSubBreak"></label>
+            <label class="f"><span>Full time line</span><input type="text" data-path="brbSubFinal"></label>
+          </div>
+          <p class="hint">Shortcuts you can type: <code>{team}</code> team name, <code>{q}</code> quarter (Q3), <code>{score}</code> the score line.</p>
+        </section>
+        <section>
+          <h3>Big moments <span class="r"><button class="btn sm pri" data-act="addMoment">+ Add moment</button></span></h3>
+          <table class="ed"><thead><tr><th>Big word</th><th>Line underneath (optional)</th><th></th></tr></thead><tbody id="momentBody"></tbody></table>
+        </section>
+      </div>
+      <div>
+        <section>
+          <h3>Quarter names</h3>
+          <table class="ed">
+            <thead><tr><th>Button</th><th>Table</th><th>Big bar name</th><th>End-of-quarter wording</th></tr></thead>
+            <tbody id="periodBody"></tbody>
+          </table>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONNECT -->
+  <div class="tab" id="tab-connect">
+    <div class="cols two">
+      <div>
+        <section>
+          <h3>Connect to OBS</h3>
+          <ol class="steps">
+            <li>In OBS: <b>Tools → WebSocket Server Settings</b>. Tick <b>Enable WebSocket server</b>, <b>untick Enable Authentication</b>, then press <b>Apply</b> and <b>OK</b>.</li>
+            <li>Leave the password box below empty and press <b>Connect</b>. The dot at the top turns green.</li>
+            <li>In OBS, add a <b>Browser</b> source, tick <b>Local file</b>, press <b>Browse</b> and pick the right overlay file from this folder (see below). Set the width and height shown below.</li>
+            <li>Put your camera source <b>under</b> the overlay, at position <b>384, 24</b> and size <b>1152 × 648</b>, so it fills the window.</li>
+          </ol>
+          <div class="grid3" style="margin-top:14px">
+            <label class="f"><span>Host</span><input type="text" id="obsHost"></label>
+            <label class="f"><span>Port</span><input type="text" id="obsPort"></label>
+            <label class="f"><span>Password</span><input type="password" id="obsPw"></label>
+          </div>
+          <div class="row"><button class="btn pri" data-act="obsConnect">Connect</button><button class="btn" data-act="obsDisconnect">Disconnect</button><span id="obsStatus" class="hint" style="margin:0"></span></div>
+        </section>
+        <section>
+          <h3>Which overlay file goes where</h3>
+          <table class="ed">
+            <thead><tr><th>Scene</th><th>File (tick Local file, then Browse)</th><th>Size</th></tr></thead>
+            <tbody>
+              <tr><td>Live, wide canvas</td><td class="mono">overlay.html</td><td>1920 × 1080</td></tr>
+              <tr><td>Live, vertical canvas</td><td class="mono">overlay-vertical.html</td><td>1080 × 1920</td></tr>
+              <tr><td>Breaks, wide (score bug)</td><td class="mono">overlay-break.html</td><td>1920 × 1080</td></tr>
+              <tr><td>Breaks, vertical (score bug)</td><td class="mono">overlay-break-vertical.html</td><td>1080 × 1920</td></tr>
+            </tbody>
+          </table>
+          <p class="hint">All four are in the same folder as this control panel. If a source stays black, right-click it in OBS → Properties and check Local file is ticked.</p>
+        </section>
+        <section>
+          <h3>Automatic scene switching</h3>
+          <label class="check"><input type="checkbox" id="autoSwitch"> Switch OBS scenes when I press the big bar buttons</label>
+          <div class="grid2" id="sceneMap"></div>
+          <label class="check" style="margin-top:6px"><input type="checkbox" id="autoReturn"> Go back to the Live scene when a break video finishes</label>
+          <label class="check"><input type="checkbox" id="cdAutoLive"> Go to the Live scene when the countdown reaches 0:00</label>
+          <p class="hint">Connect to OBS first so your scene names appear. If you use Aitum Vertical with linked scenes, the vertical canvas follows automatically.</p>
+        </section>
+      </div>
+      <div>
+        <section>
+          <h3>Backup &amp; restore</h3>
+          <p class="hint" style="margin-top:0">Saves teams, logos, roster, phrases and ticker to a file you can load on another computer.</p>
+          <div class="row" style="margin-top:10px">
+            <button class="btn" data-act="export">Save settings file</button>
+            <span class="btn file">Load settings file<input type="file" accept="application/json,.json" id="importFile"></span>
+          </div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn warn" data-act="resetAll" data-confirm="Tap again to wipe everything">Reset everything to defaults</button>
+          </div>
+        </section>
+        <section>
+          <h3>Using this panel inside OBS</h3>
+          <p class="hint" style="margin-top:0">Optional: <b>Docks → Custom Browser Docks</b>, name it "Watch Party", and paste this panel's address:</p>
+          <div class="urlbox" style="margin-top:8px"><input type="text" id="ctlUrl" readonly><button class="btn" data-act="copyCtl">Copy</button></div>
+          <p class="hint">You can also just keep this page open in Chrome next to OBS. Both work once OBS is connected.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script src="shared.js"></script>
+<script>
+(function () {
+  'use strict';
+  var E = window.EWP;
+  var STORE = 'eanna_wp_control';
+  var S, A, G, OBS, UI;
+  var history = [];
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return E.esc(s); }
+
+  /* ---------- load / save ---------- */
+  function load() {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(STORE) || 'null'); } catch (e) {}
+    saved = saved || {};
+    S = E.mergeDefaults(saved.settings, E.DEFAULT_SETTINGS);
+    A = E.mergeDefaults(saved.assets, E.DEFAULT_ASSETS);
+    G = E.normaliseGame(saved.game, S);
+    OBS = E.mergeDefaults(saved.obs, { host: '127.0.0.1', port: '4455', password: '', auto: false, autoSwitch: true, autoReturn: true, scenes: { live: '', timeout: '', quarterBreak: '', halftime: '', fullTime: '', startingSoon: '', brb: '' }, cdAutoLive: true });
+    UI = E.mergeDefaults(saved.ui, { preview: true, tab: 'game', pvMode: 'h', mmiDone: false });
+    if (E.isOldClubLogo(A.eannaLogo)) A.eannaLogo = E.CLUB_LOGO;
+    if (!UI.mmiDone) {
+      if (!A.slotImage) A.slotImage = E.MMI_LOGO;
+      if (S.slot.title === 'Presented by') S.slot.title = 'Produced by';
+      if (S.slot.caption === 'Your business here') S.slot.caption = '@milomotionimages';
+      UI.mmiDone = true;
+    }
+    var lib = null;
+    try { lib = JSON.parse(localStorage.getItem(LIBKEY) || 'null'); } catch (e) {}
+    LIB = Array.isArray(lib) ? lib : DEFAULT_LIB.map(function (t) { return { id: E.uid(), name: t[0], short: t[1], logo: '', scale: 100 }; });
+  }
+  var LIBKEY = 'eanna_wp_library', LIB = [];
+  var DEFAULT_LIB = [['Tralee Warriors', 'TRALEE'], ['Killester', 'KILLESTER'], ['UCC Demons', 'UCC'], ['KCYMS', 'KCYMS'], ['Sligo All-Stars', 'SLIGO'],
+    ['Ballincollig', 'BALLINCOLLIG'], ['Neptune', 'NEPTUNE'], ['Belfast Star', 'STAR'], ['UCD Marian', 'MARIAN'], ['St. Vincent\'s', 'VINCENTS'],
+    ['Templeogue', 'TEMPLEOGUE'], ['Maree', 'MAREE'], ['Limerick Sport Eagles', 'EAGLES']];
+  function saveLib() {
+    try { localStorage.setItem(LIBKEY, JSON.stringify(LIB)); return true; }
+    catch (e) { toast('Library is full. Remove some logos or use smaller files.'); return false; }
+  }
+  var saveFailed = false;
+  function save() {
+    try { localStorage.setItem(STORE, JSON.stringify({ settings: S, assets: A, game: G, obs: OBS, ui: UI })); saveFailed = false; }
+    catch (e) { if (!saveFailed) toast('Could not save. Try smaller logo images.'); saveFailed = true; }
+  }
+
+  /* ---------- messaging ---------- */
+  var bus = new E.Bus({ eventSubs: 1 | 4 | 256, onStatus: function (st, d) { renderConn(st, d); if (st !== 'connected') { scenes = []; renderScenes(); } },
+    onMessage: function (msg) { if (msg && msg.type === 'hello') broadcast('full'); } });
+  bus.onObsReady = function () { broadcast('full'); refreshScenes(); };
+  var scenes = [], currentScene = '';
+  bus.onObsEvent = function (type, d) {
+    if (type === 'CurrentProgramSceneChanged') { currentScene = d.sceneName; renderScenes(); }
+    else if (type === 'SceneListChanged' || type === 'SceneCreated' || type === 'SceneRemoved' || type === 'SceneNameChanged') refreshScenes();
+    else if (type === 'MediaInputPlaybackEnded') onMediaEnded(d);
+  };
+  function refreshScenes() {
+    bus.request('GetSceneList').then(function (r) {
+      scenes = (r.scenes || []).slice().sort(function (a, b) { return b.sceneIndex - a.sceneIndex; }).map(function (x) { return x.sceneName; });
+      currentScene = r.currentProgramSceneName || '';
+      guessSceneMap(); renderScenes(); renderSceneMap();
+    }).catch(function () {});
+  }
+  function guessSceneMap() {
+    var guess = { live: /^live/i, timeout: /time ?out/i, quarterBreak: /quarter|break/i, halftime: /half/i, fullTime: /post|full|final|end/i, startingSoon: /soon|count|starting/i, brb: /right back|brb/i };
+    Object.keys(guess).forEach(function (k) {
+      if (OBS.scenes[k] && scenes.indexOf(OBS.scenes[k]) >= 0) return;
+      var m = scenes.filter(function (n) { return guess[k].test(n) && !(k === 'quarterBreak' && /half/i.test(n)); })[0];
+      OBS.scenes[k] = m || '';
+    });
+    save();
+  }
+  function switchScene(name) {
+    if (!name) return;
+    bus.request('SetCurrentProgramScene', { sceneName: name }).then(function () { currentScene = name; renderScenes(); }).catch(function (e) { toast(e.message); });
+  }
+  function sceneKindForMode() {
+    if (G.mode === 'timeout') return 'timeout';
+    if (G.mode === 'end') return G.period === 1 ? 'halftime' : (G.period >= 3 ? 'fullTime' : 'quarterBreak');
+    return 'live';
+  }
+  function autoScene() { if (OBS.autoSwitch && bus.obs.ready) switchScene(OBS.scenes[sceneKindForMode()]); }
+  function onMediaEnded() {
+    if (!OBS.autoReturn || !OBS.scenes.live || currentScene === OBS.scenes.live) return;
+    var breaks = [OBS.scenes.timeout, OBS.scenes.quarterBreak, OBS.scenes.halftime].filter(Boolean);
+    if (breaks.indexOf(currentScene) < 0) return;
+    if (G.mode === 'timeout') { snap(); G.mode = 'quarter'; commitGame(); }
+    switchScene(OBS.scenes.live);
+  }
+  function frames() { var f = $('pv'); return f && f.contentWindow ? [f.contentWindow] : []; }
+  function broadcast(type) {
+    var data = { settings: S, game: G };
+    if (type === 'full') data.assets = A;
+    bus.send({ type: type, data: data }, { frames: frames() });
+  }
+  var bTimer = null;
+  function broadcastSoon(type) {
+    clearTimeout(bTimer);
+    bTimer = setTimeout(function () { broadcast(type); }, 120);
+  }
+
+  /* ---------- game actions ---------- */
+  function snap() { history.push(JSON.stringify(G)); if (history.length > 80) history.shift(); }
+  function commitGame() { save(); renderGame(); renderTop(); renderRoster(true); broadcast('state'); }
+  function popup(word, sub, team) { G.popup = { id: E.uid(), word: word, sub: sub || '', team: team || 'eanna', ts: Date.now() }; }
+
+  function score(team, pts, pid) {
+    snap();
+    G.scores[team][G.period] += pts;
+    var sub;
+    if (team === 'eanna') {
+      var pl = pid && S.players.filter(function (p) { return p.id === pid; })[0];
+      if (pl) { G.playerPts[pl.id] = (G.playerPts[pl.id] || 0) + pts; sub = '#' + pl.num + ' ' + pl.name; }
+      else sub = S.teams.eanna.name;
+    } else sub = S.teams.opp.name;
+    if (G.mode !== 'quarter') G.mode = 'quarter';
+    G.lastScore = { team: team, pts: pts, pid: pid || null };
+    if (team === 'eanna' ? S.popupsEanna !== false : S.popupsOpp !== false) popup(S.phrases['p' + pts], sub, team);
+    commitGame();
+  }
+
+  var actions = {
+    undo: function () {
+      if (!history.length) { toast('Nothing to undo'); return; }
+      G = E.normaliseGame(JSON.parse(history.pop()), S);
+      commitGame(); toast('Undone');
+    },
+    setq: function (el) { snap(); G.brb = false; G.period = +el.dataset.i; G.mode = 'quarter'; G.twoMin = false; commitGame(); autoScene(); },
+    nextq: function () {
+      if (G.period >= S.periods.length - 1) { toast('Already in the last period'); return; }
+      snap(); G.brb = false; G.period++; G.mode = 'quarter'; G.twoMin = false; commitGame(); autoScene();
+    },
+    mode: function (el) {
+      snap(); G.brb = false;
+      var m = el.dataset.m;
+      if (m === 'timeout') { G.mode = 'timeout'; G.timeoutTeam = el.dataset.t; }
+      else if (m === 'end') { G.mode = 'end'; G.twoMin = false; }
+      else G.mode = 'quarter';
+      commitGame(); autoScene();
+    },
+    brb: function () {
+      snap(); G.brb = !G.brb; commitGame();
+      if (bus.obs.ready && OBS.autoSwitch) {
+        if (G.brb && OBS.scenes.brb) switchScene(OBS.scenes.brb);
+        else if (!G.brb) switchScene(OBS.scenes[sceneKindForMode()]);
+      }
+    },
+    two: function () { snap(); G.twoMin = !G.twoMin; if (G.twoMin && G.mode === 'end') G.mode = 'quarter'; commitGame(); },
+    score: function (el) { score(el.dataset.team, +el.dataset.pts, el.dataset.pid || null); },
+    minus: function (el) {
+      var team = el.dataset.team, pid = el.dataset.pid || null;
+      if (E.total(G, team) <= 0) { toast('Already on 0'); return; }
+      if (pid && !(G.playerPts[pid] > 0)) { toast('That player has 0 points'); return; }
+      snap();
+      if (pid) G.playerPts[pid] -= 1;
+      var q = G.period;
+      while (q >= 0 && !(G.scores[team][q] > 0)) q--;
+      if (q < 0) { q = G.scores[team].length - 1; while (q >= 0 && !(G.scores[team][q] > 0)) q--; }
+      if (q >= 0) G.scores[team][q] -= 1;
+      commitGame(); toast('−1 ' + (pid ? (S.players.filter(function (p) { return p.id === pid; })[0] || {}).name || '' : S.teams[team].short));
+    },
+    logoReset: function (el) {
+      var t = el.dataset.team; S.logoScale[t] = 100; S.logoPos[t] = { x: 0, y: 0 };
+      if (t === 'opp') syncOppToLib();
+      settingsChanged(); renderImgs();
+    },
+    moment: function (el) {
+      var m = S.moments[+el.dataset.i]; if (!m) return;
+      snap(); popup(m.word, m.sub, 'eanna'); commitGame();
+    },
+    key: function (el) { snap(); var i = +el.dataset.i; G.keysDone[i] = !G.keysDone[i]; commitGame(); },
+    resetGame: function () { snap(); G = E.normaliseGame(null, S); commitGame(); toast('Game reset. Undo brings it back.'); },
+    togglePop: function (el) { var k = el.dataset.k; S[k] = S[k] === false; settingsChanged(); renderGame(); renderFields(); toast((k === 'popupsEanna' ? S.teams.eanna.short : S.teams.opp.short) + ' pop-ups ' + (S[k] ? 'on' : 'off')); },
+    cdStart: function () {
+      var c = G.countdown, rem = c.running ? Math.max(0, c.endsAt - Date.now()) : c.remaining;
+      if (!(rem > 0) || c.fired) rem = Math.round((S.countdownMins || 2) * 60000);
+      G.countdown = { running: true, endsAt: Date.now() + rem, remaining: rem, fired: false };
+      commitGame(); renderCd();
+      if (bus.obs.ready && OBS.scenes.startingSoon) switchScene(OBS.scenes.startingSoon);
+    },
+    cdPause: function () {
+      var c = G.countdown; if (!c.running) return;
+      G.countdown = { running: false, endsAt: 0, remaining: Math.max(0, c.endsAt - Date.now()), fired: false };
+      commitGame(); renderCd();
+    },
+    cdAdd: function () {
+      var c = G.countdown;
+      if (c.running) c.endsAt += 30000; else c.remaining = (c.fired ? 0 : c.remaining) + 30000;
+      c.fired = false; if (!c.running) c.remaining = Math.max(30000, c.remaining);
+      commitGame(); renderCd();
+    },
+    cdReset: function () {
+      G.countdown = { running: false, endsAt: 0, remaining: Math.round((S.countdownMins || 2) * 60000), fired: false };
+      commitGame(); renderCd();
+    },
+    togglePreview: function () { UI.preview = !UI.preview; save(); renderPreview(); },
+    pvMode: function (el) { UI.pvMode = el.dataset.m; save(); setPreviewSrc(); renderPreview(); },
+    scene: function (el) { switchScene(el.dataset.name); },
+    refreshScenes: function () { if (!bus.obs.ready) { toast('Connect to OBS first'); showTab('connect'); return; } refreshScenes(); },
+
+    addPlayer: function () { S.players.push({ id: E.uid(), num: '', name: '' }); settingsChanged(); renderRoster(); var ins = document.querySelectorAll('#rosterBody input[data-pf="num"]'); if (ins.length) ins[ins.length - 1].focus(); },
+    delPlayer: function (el) { var id = el.dataset.id; S.players = S.players.filter(function (p) { return p.id !== id; }); delete G.playerPts[id]; settingsChanged(); save(); renderRoster(); renderGame(); },
+    sortRoster: function () { S.players.sort(function (a, b) { return (parseInt(a.num, 10) || 0) - (parseInt(b.num, 10) || 0); }); settingsChanged(); renderRoster(); },
+    addTicker: function () { S.ticker.items.push({ platform: 'other', text: '' }); settingsChanged(); renderLists(); },
+    delTicker: function (el) { S.ticker.items.splice(+el.dataset.i, 1); settingsChanged(); renderLists(); },
+    addMoment: function () { S.moments.push({ word: '', sub: '' }); settingsChanged(); renderLists(); },
+    delMoment: function (el) { S.moments.splice(+el.dataset.i, 1); settingsChanged(); renderLists(); },
+    clearImg: function (el) { A[el.dataset.key] = ''; assetsChanged(); },
+
+    obsConnect: function () { readObsFields(); OBS.auto = true; save(); bus.connectObs('ws://' + OBS.host + ':' + OBS.port, OBS.password); renderUrls(); },
+    obsDisconnect: function () { OBS.auto = false; save(); bus.disconnectObs(); },
+    copyUrl: function (el) { copy($('ovUrl_' + el.dataset.k)); },
+    copyCtl: function () { copy($('ctlUrl')); },
+    export: function () {
+      var blob = new Blob([JSON.stringify({ app: 'eanna-watch-party', version: 2, settings: S, assets: A, library: LIB }, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'eanna-watch-party-settings.json';
+      document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    },
+    libUse: function (el) { useLib(el.dataset.id); },
+    libDel: function (el) { LIB = LIB.filter(function (t) { return t.id !== el.dataset.id; }); saveLib(); renderLibrary(); renderOppPick(); },
+    libSaveOpp: function () {
+      var ex = LIB.filter(function (t) { return t.id === S.oppLibId; })[0];
+      if (ex) { ex.name = S.teams.opp.name; ex.short = S.teams.opp.short; ex.logo = A.oppLogo; ex.scale = S.logoScale.opp; ex.x = S.logoPos.opp.x; ex.y = S.logoPos.opp.y; }
+      else { ex = { id: E.uid(), name: S.teams.opp.name, short: S.teams.opp.short, logo: A.oppLogo, scale: S.logoScale.opp, x: S.logoPos.opp.x, y: S.logoPos.opp.y }; LIB.push(ex); S.oppLibId = ex.id; save(); }
+      if (saveLib()) toast('Saved to library');
+      renderLibrary(); renderOppPick();
+    },
+    resetAll: function () {
+      S = E.mergeDefaults(null, E.DEFAULT_SETTINGS); A = E.clone(E.DEFAULT_ASSETS); G = E.normaliseGame(null, S); history = [];
+      save(); renderAll(); broadcast('full'); toast('Everything reset');
+    }
+  };
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-act]'); if (!t) return;
+    if (t.dataset.confirm) {
+      if (!t.classList.contains('arm')) {
+        t.classList.add('arm'); t.dataset.label = t.textContent; t.textContent = t.dataset.confirm;
+        setTimeout(function () { if (t.classList.contains('arm')) { t.classList.remove('arm'); t.textContent = t.dataset.label; } }, 3000);
+        return;
+      }
+      t.classList.remove('arm'); t.textContent = t.dataset.label;
+    }
+    var fn = actions[t.dataset.act]; if (fn) fn(t);
+  });
+
+  /* ---------- settings editing ---------- */
+  function setPath(obj, path, val) {
+    var parts = path.split('.'), o = obj;
+    for (var i = 0; i < parts.length - 1; i++) o = o[parts[i]];
+    o[parts[parts.length - 1]] = val;
+  }
+  function getPath(obj, path) { return path.split('.').reduce(function (o, k) { return o == null ? undefined : o[k]; }, obj); }
+
+  function settingsChanged() { save(); renderTop(); broadcastSoon('state'); }
+  function assetsChanged() { save(); renderImgs(); renderTop(); renderGame(); broadcast('full'); }
+
+  function onField(e) {
+    var el = e.target;
+    if (el.dataset.path) {
+      var v = el.type === 'checkbox' ? el.checked : ((el.type === 'number' || el.type === 'range') ? (parseFloat(el.value) || 0) : el.value);
+      setPath(S, el.dataset.path, v);
+      if (el.dataset.path === 'countdownMins' && v > 0 && !G.countdown.running) { G.countdown = { running: false, endsAt: 0, remaining: Math.round(v * 60000), fired: false }; commitGame(); renderCd(); }
+      if (/^logo(Scale|Pos)\./.test(el.dataset.path)) {
+        var team = el.dataset.path.split('.')[1];
+        var out = el.parentNode.querySelector('output'); if (out) out.textContent = el.dataset.path.indexOf('logoScale') === 0 ? v + '%' : (v > 0 ? '+' : '') + v;
+        refreshThumb(team);
+        if (team === 'opp') syncOppToLib();
+      }
+      if ((el.dataset.path === 'teams.opp.name' || el.dataset.path === 'teams.opp.short') && S.oppLibId) {
+        var le2 = LIB.filter(function (t) { return t.id === S.oppLibId; })[0];
+        if (le2) { le2[el.dataset.path.split('.')[2]] = v; saveLib(); }
+      }
+      settingsChanged();
+    } else if (el.dataset.pf) {
+      var pl = S.players.filter(function (p) { return p.id === el.dataset.id; })[0]; if (!pl) return;
+      if (el.dataset.pf === 'pts') {
+        if (e.type !== 'change') return;
+        snap(); G.playerPts[pl.id] = Math.max(0, parseInt(el.value, 10) || 0); commitGame(); return;
+      }
+      pl[el.dataset.pf] = el.value;
+      if (el.dataset.pf === 'num') { var j = el.closest('tr').querySelector('.j'); if (j) j.innerHTML = E.jerseySVG(el.value); }
+      settingsChanged();
+    } else if (el.dataset.ti !== undefined) {
+      S.ticker.items[+el.dataset.ti][el.dataset.tf] = el.value; settingsChanged();
+    } else if (el.dataset.mi !== undefined) {
+      S.moments[+el.dataset.mi][el.dataset.mf] = el.value; settingsChanged();
+    } else if (el.dataset.pi !== undefined) {
+      S.periods[+el.dataset.pi][el.dataset.pff] = el.value; settingsChanged();
+    } else if (el.dataset.lib) {
+      var t = LIB.filter(function (x) { return x.id === el.dataset.lib; })[0]; if (!t) return;
+      var f = el.dataset.lf;
+      var numeric = f === 'scale' || f === 'x' || f === 'y';
+      t[f] = numeric ? (parseFloat(el.value) || (f === 'scale' ? 100 : 0)) : el.value;
+      saveLib();
+      if (numeric) { var ci = el.closest('.lib-item').querySelector('.circ img'); if (ci) ci.setAttribute('style', libStyle(t)); }
+      if (S.oppLibId === t.id) {
+        if (f === 'scale') S.logoScale.opp = t.scale;
+        else if (f === 'x' || f === 'y') S.logoPos.opp[f] = t[f];
+        else S.teams.opp[f] = t[f];
+        settingsChanged();
+        if (numeric) renderImgs(); else renderFields();
+        renderGame();
+      }
+      if (!numeric && e.type === 'change') renderOppPick();
+    } else if (el.dataset.corr && e.type === 'change') {
+      var parts = el.dataset.corr.split(':');
+      snap(); G.scores[parts[0]][+parts[1]] = Math.max(0, parseInt(el.value, 10) || 0); commitGame();
+    }
+  }
+  document.addEventListener('input', onField);
+  document.addEventListener('change', function (e) {
+    if (e.target.dataset.asset) return readImage(e.target);
+    if (e.target.id === 'libFiles') return addLibFiles(e.target);
+    if (e.target.dataset.liblogo) {
+      var lid = e.target.dataset.liblogo, f = e.target.files && e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      shrink(f, 320, function (url) {
+        if (!url) { toast('That file is not an image I can read'); return; }
+        var t = LIB.filter(function (x) { return x.id === lid; })[0]; if (!t) return;
+        t.logo = url; saveLib(); renderLibrary(); renderOppPick();
+        if (S.oppLibId === lid) { A.oppLogo = url; assetsChanged(); }
+      });
+      return;
+    }
+    if (e.target.classList.contains('opppick')) { if (e.target.value) useLib(e.target.value); return; }
+    if (e.target.id === 'importFile') return importFile(e.target);
+    if (e.target.id === 'obsHost' || e.target.id === 'obsPort' || e.target.id === 'obsPw') { readObsFields(); save(); renderUrls(); return; }
+    if (e.target.id === 'autoSwitch') { OBS.autoSwitch = e.target.checked; save(); return; }
+    if (e.target.id === 'autoReturn') { OBS.autoReturn = e.target.checked; save(); return; }
+    if (e.target.id === 'cdAutoLive') { OBS.cdAutoLive = e.target.checked; save(); return; }
+    if (e.target.dataset.smap) { OBS.scenes[e.target.dataset.smap] = e.target.value; save(); renderScenes(); return; }
+    onField(e);
+  });
+
+  function readObsFields() { OBS.host = $('obsHost').value.trim() || '127.0.0.1'; OBS.port = $('obsPort').value.trim() || '4455'; OBS.password = $('obsPw').value; }
+
+  function readImage(input) {
+    var file = input.files && input.files[0]; if (!file) return;
+    var key = input.dataset.asset;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 420, w = img.naturalWidth || max, h = img.naturalHeight || max;
+        var s = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        var url = c.toDataURL('image/webp', 0.9);
+        if (url.indexOf('data:image/webp') !== 0) url = c.toDataURL('image/png');
+        A[key] = url;
+        if (key === 'oppLogo' && S.oppLibId) { var le = LIB.filter(function (t) { return t.id === S.oppLibId; })[0]; if (le) { le.logo = url; saveLib(); renderLibrary(); } }
+        assetsChanged(); toast('Image updated');
+      };
+      img.onerror = function () { toast('That file is not an image I can read'); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+    input.value = '';
+  }
+
+  function shrink(file, max, cb) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth || max, h = img.naturalHeight || max, s = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * s); c.height = Math.round(h * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        var url = c.toDataURL('image/webp', 0.88);
+        if (url.indexOf('data:image/webp') !== 0) url = c.toDataURL('image/png');
+        cb(url);
+      };
+      img.onerror = function () { cb(null); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+  function nameFromFile(fn) {
+    var n = fn.replace(/\.[^.]+$/, '').replace(/[_\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    n = n.replace(/\b(logo|crest|badge)\b/ig, '').replace(/\s+/g, ' ').trim() || fn;
+    return n.replace(/\b([a-z])/g, function (m) { return m.toUpperCase(); });
+  }
+  function addLibFiles(input) {
+    var files = Array.prototype.slice.call(input.files || []); input.value = '';
+    if (!files.length) return;
+    var done = 0, added = 0, bad = 0;
+    files.forEach(function (f) {
+      shrink(f, 320, function (url) {
+        done++;
+        if (url) {
+          var name = nameFromFile(f.name);
+          var ex = LIB.filter(function (t) { return t.name.toLowerCase() === name.toLowerCase(); })[0];
+          if (ex) ex.logo = url;
+          else LIB.push({ id: E.uid(), name: name, short: name.split(' ').slice(-1)[0].toUpperCase().slice(0, 12), logo: url, scale: 100 });
+          added++;
+        } else bad++;
+        if (done === files.length) {
+          LIB.sort(function (a, b) { return a.name.localeCompare(b.name); });
+          if (saveLib()) toast(added + ' logo' + (added === 1 ? '' : 's') + ' added' + (bad ? ', ' + bad + ' skipped' : ''));
+          renderLibrary(); renderOppPick();
+        }
+      });
+    });
+  }
+  function useLib(id) {
+    var t = LIB.filter(function (x) { return x.id === id; })[0]; if (!t) return;
+    S.teams.opp = { name: t.name, short: t.short || t.name.toUpperCase() };
+    A.oppLogo = t.logo || '';
+    S.logoScale.opp = t.scale || 100;
+    S.logoPos.opp = { x: t.x || 0, y: t.y || 0 };
+    S.oppLibId = t.id;
+    assetsChanged(); renderFields(); renderLibrary(); renderOppPick();
+    toast(t.name + ' set as opponent');
+  }
+  function applyScale(img, v, isSlot) {
+    if (isSlot) img.style.transform = 'scale(' + (v / 100) + ')';
+    else { var k = v * 0.88; img.style.width = k + '%'; img.style.height = k + '%'; }
+  }
+  function libStyle(t) { return E.logoStyle({ logoScale: { t: t.scale || 100 }, logoPos: { t: { x: t.x || 0, y: t.y || 0 } } }, 't'); }
+  function refreshThumb(team) {
+    var key = team === 'eanna' ? 'eannaLogo' : (team === 'opp' ? 'oppLogo' : 'slotImage');
+    var im = document.querySelector('[data-img="' + key + '"] .thumb img');
+    if (im) im.setAttribute('style', E.logoStyle(S, team, team === 'slot' ? 'slot' : ''));
+  }
+  function syncOppToLib() {
+    var le = LIB.filter(function (t) { return t.id === S.oppLibId; })[0]; if (!le) return;
+    le.scale = S.logoScale.opp; le.x = S.logoPos.opp.x; le.y = S.logoPos.opp.y; saveLib();
+    var item = document.querySelector('.lib-item[data-id="' + le.id + '"]'); if (!item) return;
+    var ci = item.querySelector('.circ img'); if (ci) ci.setAttribute('style', libStyle(le));
+    ['scale', 'x', 'y'].forEach(function (f) { var r = item.querySelector('input[data-lf="' + f + '"]'); if (r) r.value = le[f] || (f === 'scale' ? 100 : 0); });
+  }
+  function renderLibrary() {
+    $('lib').innerHTML = LIB.map(function (t) {
+      return '<div class="lib-item' + (S.oppLibId === t.id ? ' cur' : '') + '" data-id="' + esc(t.id) + '">' +
+        '<div class="circ">' + (t.logo ? '<img src="' + esc(t.logo) + '" alt="" style="' + libStyle(t) + '">' : '<span>' + esc((t.short || t.name || '?').slice(0, 3)) + '</span>') + '</div>' +
+        '<div class="fields"><input type="text" value="' + esc(t.name) + '" data-lib="' + esc(t.id) + '" data-lf="name" placeholder="Team name">' +
+        '<input type="text" value="' + esc(t.short) + '" data-lib="' + esc(t.id) + '" data-lf="short" placeholder="SHORT"></div>' +
+        '<div class="acts"><label class="sz">Size<input type="range" min="40" max="180" step="5" value="' + (t.scale || 100) + '" data-lib="' + esc(t.id) + '" data-lf="scale"></label>' +
+        '<label class="sz">X<input type="range" min="-50" max="50" step="1" value="' + (t.x || 0) + '" data-lib="' + esc(t.id) + '" data-lf="x"></label>' +
+        '<label class="sz">Y<input type="range" min="-50" max="50" step="1" value="' + (t.y || 0) + '" data-lib="' + esc(t.id) + '" data-lf="y"></label>' +
+        '<span class="btn sm file" title="Upload logo">Logo<input type="file" accept="image/*" data-liblogo="' + esc(t.id) + '"></span>' +
+        '<button class="btn sm' + (S.oppLibId === t.id ? ' on' : '') + '" data-act="libUse" data-id="' + esc(t.id) + '">' + (S.oppLibId === t.id ? 'In use' : 'Use') + '</button>' +
+        '<button class="xbtn" data-act="libDel" data-id="' + esc(t.id) + '" title="Remove">×</button></div></div>';
+    }).join('') || '<p class="hint">No teams yet. Press + Add logos.</p>';
+  }
+  function renderOppPick() {
+    var opts = '<option value="">Pick opponent…</option>' + LIB.map(function (t) {
+      return '<option value="' + esc(t.id) + '"' + (S.oppLibId === t.id ? ' selected' : '') + '>' + esc(t.name) + (t.logo ? '' : ' (no logo)') + '</option>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('select.opppick'), function (s) { s.innerHTML = opts; });
+  }
+
+  function importFile(input) {
+    var file = input.files && input.files[0]; if (!file) return;
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var d = JSON.parse(r.result);
+        if (!d.settings) throw new Error('no settings');
+        S = E.mergeDefaults(d.settings, E.DEFAULT_SETTINGS);
+        if (d.assets) A = E.mergeDefaults(d.assets, E.DEFAULT_ASSETS);
+        if (Array.isArray(d.library)) { LIB = d.library; saveLib(); }
+        G = E.normaliseGame(G, S);
+        save(); renderAll(); broadcast('full'); toast('Settings loaded');
+      } catch (err) { toast('That file is not a watch party settings file'); }
+    };
+    r.readAsText(file); input.value = '';
+  }
+
+  /* ---------- rendering ---------- */
+  function logoS(t) {
+    var src = A[t === 'eanna' ? 'eannaLogo' : 'oppLogo'];
+    return '<span class="logo-s">' + (src ? '<img src="' + esc(src) + '" alt="" style="' + E.logoStyle(S, t) + '">' : '<span>' + esc((S.teams[t].short || '?').slice(0, 3)) + '</span>') + '</span>';
+  }
+  function period() { return S.periods[G.period] || S.periods[0]; }
+
+  function renderTop() {
+    $('hLogo').src = A.eannaLogo || '';
+    $('hLogo').style.visibility = A.eannaLogo ? 'visible' : 'hidden';
+    var o = S.eannaFirst ? ['eanna', 'opp'] : ['opp', 'eanna'];
+    var mode = G.mode === 'timeout' ? 'Timeout' : (G.mode === 'end' ? 'End' : '');
+    $('mini').innerHTML = esc(S.teams[o[0]].short) + ' ' + E.total(G, o[0]) + ' – ' + E.total(G, o[1]) + ' ' + esc(S.teams[o[1]].short) +
+      ' <span class="q">' + esc(period().short) + '</span>' + (G.twoMin ? ' <small style="color:#d0653c">2:00</small>' : '') + (mode ? ' <small>' + mode + '</small>' : '');
+  }
+
+  function renderGame() {
+    $('qbtns').innerHTML = S.periods.map(function (p, i) {
+      return '<button class="btn' + (i === G.period ? ' on' : '') + '" data-act="setq" data-i="' + i + '">' + esc(p.short) + '</button>';
+    }).join('');
+
+    var p = period();
+    $('barbtns').innerHTML =
+      '<button class="btn' + (G.mode === 'quarter' ? ' on' : '') + '" data-act="mode" data-m="quarter">Show ' + esc(p.short) + '</button>' +
+      '<button class="btn' + (G.mode === 'timeout' && G.timeoutTeam === '' ? ' on' : '') + '" data-act="mode" data-m="timeout" data-t="">Timeout</button>' +
+      '<button class="btn' + (G.mode === 'timeout' && G.timeoutTeam === 'eanna' ? ' on' : '') + '" data-act="mode" data-m="timeout" data-t="eanna">Timeout ' + esc(S.teams.eanna.short) + '</button>' +
+      '<button class="btn' + (G.mode === 'timeout' && G.timeoutTeam === 'opp' ? ' on' : '') + '" data-act="mode" data-m="timeout" data-t="opp">Timeout ' + esc(S.teams.opp.short) + '</button>' +
+      '<button class="btn' + (G.mode === 'end' ? ' on' : '') + '" data-act="mode" data-m="end">' + esc(p.end) + '</button>' +
+      '<button class="btn' + (G.twoMin ? ' on' : '') + '" data-act="two">⏱ 2 min left</button>' +
+      '<button class="btn' + (G.brb ? ' on' : '') + '" data-act="brb">☕ Be right back</button>';
+    $('popToggles').innerHTML = [['popupsEanna', S.teams.eanna.short], ['popupsOpp', S.teams.opp.short]].map(function (x) {
+      var on = S[x[0]] !== false;
+      return '<button class="btn sm" data-act="togglePop" data-k="' + x[0] + '" style="' + (on ? '' : 'opacity:.6') + '">' + esc(x[1]) + ' pop-ups: <b style="color:' + (on ? '#2fbf71' : '#ff4d5e') + '">' + (on ? 'ON' : 'OFF') + '</b></button>';
+    }).join('');
+
+    $('eannaHead').textContent = (S.teams.eanna.short || 'Éanna') + ' scoring';
+    var html = S.players.map(function (pl) {
+      var pts = G.playerPts[pl.id] || 0;
+      return '<div class="pc"><div class="top"><span class="jr">' + E.jerseySVG(pl.num) + '</span><span class="nm">' + esc(pl.name || 'Unnamed') + '</span>' +
+        '<span class="pts">' + pts + '<small>PTS</small></span></div><div class="b3">' +
+        '<button class="btn minus" data-act="minus" data-team="eanna" data-pid="' + esc(pl.id) + '" title="Take 1 point off">−1</button>' +
+        [1, 2, 3].map(function (n) { return '<button class="btn" data-act="score" data-team="eanna" data-pts="' + n + '" data-pid="' + esc(pl.id) + '">+' + n + '</button>'; }).join('') +
+        '</div></div>';
+    }).join('');
+    var named = S.players.reduce(function (a, pl) { return a + (G.playerPts[pl.id] || 0); }, 0);
+    var other = Math.max(0, E.total(G, 'eanna') - named);
+    html += '<div class="pc team"><div class="top">' + logoS('eanna') + '<span class="nm">' + esc(S.teams.eanna.short) + '<br><span style="color:var(--muted);font-size:11px">Not sure who scored</span></span><span class="pts">' + other + '<small>PTS</small></span></div><div class="b3">' +
+      '<button class="btn minus" data-act="minus" data-team="eanna" title="Take 1 point off">−1</button>' +
+      [1, 2, 3].map(function (n) { return '<button class="btn" data-act="score" data-team="eanna" data-pts="' + n + '">+' + n + '</button>'; }).join('') + '</div></div>';
+    $('players').innerHTML = html;
+
+    $('oppScore').innerHTML = '<div class="pc opp"><div class="top">' + logoS('opp') + '<span class="nm">' + esc(S.teams.opp.name) + '</span><span class="pts">' + E.total(G, 'opp') + '<small>PTS</small></span></div><div class="b3">' +
+      '<button class="btn minus" data-act="minus" data-team="opp" title="Take 1 point off">−1</button>' +
+      [1, 2, 3].map(function (n) { return '<button class="btn" data-act="score" data-team="opp" data-pts="' + n + '">+' + n + '</button>'; }).join('') + '</div></div>';
+
+    $('moments').innerHTML = S.moments.filter(function (m) { return m.word; }).length
+      ? S.moments.map(function (m, i) { return m.word ? '<button class="btn" data-act="moment" data-i="' + i + '">' + esc(m.word) + '</button>' : ''; }).join('')
+      : '<p class="hint">No moments yet. Add some in Phrases.</p>';
+
+    $('keysHead').textContent = S.keysTitle;
+    $('keysList').innerHTML = [0, 1, 2].map(function (i) {
+      return '<div class="k' + (G.keysDone[i] ? ' on' : '') + '" data-act="key" data-i="' + i + '"><span class="box"></span><span>' + esc(S.keys[i] || 'Key ' + (i + 1)) + '</span></div>';
+    }).join('');
+
+    var o = S.eannaFirst ? ['eanna', 'opp'] : ['opp', 'eanna'];
+    var c = '<table class="corr"><tr><th></th>' + S.periods.map(function (pp) { return '<th>' + esc(pp.short) + '</th>'; }).join('') + '<th>Total</th></tr>';
+    o.forEach(function (t) {
+      c += '<tr><td>' + esc(S.teams[t].short) + '</td>' + S.periods.map(function (pp, i) {
+        return '<td><input type="number" min="0" value="' + G.scores[t][i] + '" data-corr="' + t + ':' + i + '"></td>';
+      }).join('') + '<td style="font:700 18px var(--cond)">' + E.total(G, t) + '</td></tr>';
+    });
+    $('corr').innerHTML = c + '</table>';
+  }
+
+  function renderRoster(ptsOnly) {
+    if (ptsOnly) {
+      Array.prototype.forEach.call(document.querySelectorAll('#rosterBody input[data-pf="pts"]'), function (inp) {
+        if (document.activeElement !== inp) inp.value = G.playerPts[inp.dataset.id] || 0;
+      });
+      return;
+    }
+    $('rosterBody').innerHTML = S.players.map(function (pl) {
+      return '<tr><td class="j">' + E.jerseySVG(pl.num) + '</td>' +
+        '<td class="n"><input type="text" inputmode="numeric" maxlength="3" value="' + esc(pl.num) + '" data-pf="num" data-id="' + esc(pl.id) + '" placeholder="#"></td>' +
+        '<td><input type="text" value="' + esc(pl.name) + '" data-pf="name" data-id="' + esc(pl.id) + '" placeholder="Player name"></td>' +
+        '<td class="p"><input type="number" min="0" value="' + (G.playerPts[pl.id] || 0) + '" data-pf="pts" data-id="' + esc(pl.id) + '"></td>' +
+        '<td class="x"><button class="xbtn" data-act="delPlayer" data-id="' + esc(pl.id) + '" title="Remove">×</button></td></tr>';
+    }).join('') || '<tr><td colspan="5" class="hint">No players yet.</td></tr>';
+  }
+
+  var PLATFORMS = [['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['facebook', 'Facebook'], ['youtube', 'YouTube'], ['x', 'X'], ['web', 'Website'], ['other', 'Dot']];
+  function renderLists() {
+    $('tickerBody').innerHTML = S.ticker.items.map(function (it, i) {
+      return '<tr><td style="width:130px"><select data-ti="' + i + '" data-tf="platform">' + PLATFORMS.map(function (p) {
+        return '<option value="' + p[0] + '"' + (it.platform === p[0] ? ' selected' : '') + '>' + p[1] + '</option>';
+      }).join('') + '</select></td><td><input type="text" value="' + esc(it.text) + '" data-ti="' + i + '" data-tf="text" placeholder="@handle or message"></td>' +
+        '<td class="x"><button class="xbtn" data-act="delTicker" data-i="' + i + '">×</button></td></tr>';
+    }).join('');
+    $('momentBody').innerHTML = S.moments.map(function (m, i) {
+      return '<tr><td><input type="text" value="' + esc(m.word) + '" data-mi="' + i + '" data-mf="word" placeholder="e.g. DUNK!"></td>' +
+        '<td><input type="text" value="' + esc(m.sub) + '" data-mi="' + i + '" data-mf="sub" placeholder="optional"></td>' +
+        '<td class="x"><button class="xbtn" data-act="delMoment" data-i="' + i + '">×</button></td></tr>';
+    }).join('');
+    $('periodBody').innerHTML = S.periods.map(function (p, i) {
+      return '<tr><td style="width:70px"><input type="text" value="' + esc(p.short) + '" data-pi="' + i + '" data-pff="short"></td>' +
+        '<td style="width:70px"><input type="text" value="' + esc(p.col) + '" data-pi="' + i + '" data-pff="col"></td>' +
+        '<td><input type="text" value="' + esc(p.name) + '" data-pi="' + i + '" data-pff="name"></td>' +
+        '<td><input type="text" value="' + esc(p.end) + '" data-pi="' + i + '" data-pff="end"></td></tr>';
+    }).join('');
+  }
+
+  var IMG_LABEL = { eannaLogo: 'Éanna logo', oppLogo: 'Opponent logo', slotImage: 'Sponsor / promo image' };
+  function renderImgs() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-img]'), function (box) {
+      var key = box.dataset.img, src = A[key];
+      var team = key === 'eannaLogo' ? 'eanna' : (key === 'oppLogo' ? 'opp' : 'slot');
+      var v = S.logoScale[team] || 100, pos = S.logoPos[team] || { x: 0, y: 0 }, isSlot = team === 'slot';
+      var slider = function (label, path, min, max, val, fmt) {
+        return '<label class="szrow">' + label + '<input type="range" min="' + min + '" max="' + max + '" step="1" value="' + val + '" data-path="' + path + '"><output>' + fmt(val) + '</output></label>';
+      };
+      var signed = function (n) { return (n > 0 ? '+' : '') + n; };
+      box.style.display = 'block';
+      box.innerHTML = '<div style="display:flex;align-items:center;gap:10px"><div class="thumb' + (isSlot ? ' slot' : '') + '" style="width:' + (isSlot ? 110 : 72) + 'px;height:72px;border-radius:12px">' +
+        (src ? '<img src="' + esc(src) + '" alt="" style="' + E.logoStyle(S, team, isSlot ? 'slot' : '') + '">' : '<span>No image</span>') + '</div>' +
+        '<div><div style="font-weight:800;font-size:12px;margin-bottom:6px">' + IMG_LABEL[key] + '</div><div class="row">' +
+        '<span class="btn sm file">Upload<input type="file" accept="image/*" data-asset="' + key + '"></span>' +
+        (src ? '<button class="btn sm" data-act="clearImg" data-key="' + key + '">Remove</button>' : '') +
+        '<button class="btn sm" data-act="logoReset" data-team="' + team + '">Reset size &amp; position</button></div></div></div>' +
+        slider('Size', 'logoScale.' + team, 40, 180, v, function (n) { return n + '%'; }) +
+        slider('Left / right', 'logoPos.' + team + '.x', -50, 50, pos.x || 0, signed) +
+        slider('Up / down', 'logoPos.' + team + '.y', -50, 50, pos.y || 0, signed);
+    });
+  }
+
+  function renderFields() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-path]'), function (el) {
+      var v = getPath(S, el.dataset.path);
+      if (el.type === 'checkbox') el.checked = !!v; else el.value = v === undefined ? '' : v;
+    });
+    $('obsHost').value = OBS.host; $('obsPort').value = OBS.port; $('obsPw').value = OBS.password;
+  }
+
+  function baseUrl(file) {
+    var href = location.href.split('#')[0].split('?')[0];
+    return href.replace(/[^\/]*$/, file);
+  }
+  function renderUrls() {
+    var q = [];
+    if (OBS.password) q.push('pw=' + encodeURIComponent(OBS.password));
+    if (OBS.port && OBS.port !== '4455') q.push('port=' + encodeURIComponent(OBS.port));
+    if (OBS.host && OBS.host !== '127.0.0.1' && OBS.host !== 'localhost') q.push('host=' + encodeURIComponent(OBS.host));
+    var mk = function (extra) { var all = extra.concat(q); return baseUrl('overlay.html') + (all.length ? '?' + all.join('&') : ''); };
+    [['h', []], ['v', ['v=1']], ['bug', ['bug=1']], ['vbug', ['v=1', 'bug=1']]].forEach(function (x) { var el = $('ovUrl_' + x[0]); if (el) el.value = mk(x[1]); });
+    $('ctlUrl').value = baseUrl('control.html');
+  }
+
+  function renderConn(status, detail) {
+    var c = $('conn');
+    c.className = 'conn' + (status === 'connected' ? ' ok' : (status === 'error' ? ' err' : (status === 'connecting' || status === 'retrying' ? ' wait' : '')));
+    var label = { connected: 'Connected to OBS', connecting: 'Connecting…', retrying: detail || 'Retrying…', error: detail || 'Error', off: 'Not connected' }[status] || '';
+    c.title = label;
+    var s = $('obsStatus'); if (s) s.textContent = label;
+  }
+
+  function pvDims() { return (UI.pvMode === 'v' || UI.pvMode === 'vbug') ? [1080, 1920] : [1920, 1080]; }
+  function setPreviewSrc() {
+    var m = UI.pvMode, q = ['preview=1'];
+    if (m === 'v' || m === 'vbug') q.push('v=1');
+    if (m === 'bug' || m === 'vbug') q.push('bug=1');
+    var src = 'overlay.html?' + q.join('&');
+    if ($('pv').getAttribute('src') !== src) $('pv').setAttribute('src', src);
+  }
+  function renderPreview() {
+    $('previewWrap').style.display = UI.preview ? 'block' : 'none';
+    $('pvBtn').textContent = UI.preview ? 'Hide' : 'Show';
+    Array.prototype.forEach.call(document.querySelectorAll('#pvSeg button'), function (b) { b.classList.toggle('on', b.dataset.m === UI.pvMode); });
+    scalePreview();
+  }
+  function scalePreview() {
+    var w = $('previewWrap'), f = $('pv'), d = pvDims();
+    var cw = w.clientWidth || 1;
+    var s = Math.min(cw / d[0], d[1] > d[0] ? 620 / d[1] : 99);
+    f.style.width = d[0] + 'px'; f.style.height = d[1] + 'px';
+    f.style.transform = 'scale(' + s + ')';
+    f.style.left = Math.max(0, Math.round((cw - d[0] * s) / 2)) + 'px';
+    w.style.height = Math.round(d[1] * s) + 'px';
+  }
+  function renderScenes() {
+    var box = $('sceneBtns'), hint = $('sceneHint');
+    if (!bus.obs.ready) { box.innerHTML = ''; hint.textContent = 'Connect to OBS (Connect OBS tab) to switch scenes from here.'; return; }
+    hint.textContent = OBS.autoSwitch ? 'Big bar buttons also switch scenes (set up in Connect OBS).' : '';
+    box.innerHTML = scenes.map(function (n) {
+      var live = n === currentScene;
+      return '<button class="btn scenebtn' + (live ? ' live' : '') + '" data-act="scene" data-name="' + esc(n) + '">' + (live ? '<span class="dot"></span>' : '') + esc(n) + '</button>';
+    }).join('') || '<p class="hint">No scenes found.</p>';
+  }
+  var SMAP = [['startingSoon', 'Starting Soon (countdown)'], ['live', 'Live (quarter / back in play)'], ['timeout', 'Timeout'], ['quarterBreak', 'End of Q1 / Q3'], ['halftime', 'Halftime'], ['fullTime', 'Full time'], ['brb', 'Be Right Back (general)']];
+  function renderSceneMap() {
+    $('autoSwitch').checked = !!OBS.autoSwitch; $('autoReturn').checked = !!OBS.autoReturn; $('cdAutoLive').checked = OBS.cdAutoLive !== false;
+    $('sceneMap').innerHTML = SMAP.map(function (m) {
+      var opts = ['<option value="">— don\'t switch —</option>'].concat(scenes.map(function (n) { return '<option' + (OBS.scenes[m[0]] === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }));
+      if (OBS.scenes[m[0]] && scenes.indexOf(OBS.scenes[m[0]]) < 0) opts.push('<option selected>' + esc(OBS.scenes[m[0]]) + '</option>');
+      return '<label class="f"><span>' + m[1] + '</span><select data-smap="' + m[0] + '">' + opts.join('') + '</select></label>';
+    }).join('');
+  }
+
+  function renderAll() { renderTop(); renderGame(); renderRoster(); renderLists(); renderImgs(); renderLibrary(); renderOppPick(); renderFields(); renderUrls(); setPreviewSrc(); renderPreview(); renderScenes(); renderSceneMap(); }
+
+  function showTab(name) {
+    UI.tab = name; save();
+    Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) { b.classList.toggle('on', b.dataset.tab === name); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { t.classList.toggle('on', t.id === 'tab-' + name); });
+    if (name === 'game') { renderGame(); scalePreview(); }
+    if (name === 'roster') renderRoster();
+  }
+  $('nav').addEventListener('click', function (e) { var b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
+  $('conn').addEventListener('click', function () { showTab('connect'); });
+
+  function copy(input) {
+    input.select(); input.setSelectionRange(0, 99999);
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    if (navigator.clipboard && !ok) { navigator.clipboard.writeText(input.value).then(function () { toast('Copied'); }, function () { toast('Press Cmd+C to copy'); }); return; }
+    toast(ok ? 'Copied' : 'Press Cmd+C to copy');
+  }
+  var tt;
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('on'); }, 1800); }
+
+  /* ---------- start ---------- */
+  load();
+  function cdRem() { var c = G.countdown || {}; return c.running ? Math.max(0, c.endsAt - Date.now()) : Math.max(0, c.remaining || 0); }
+  function renderCd() {
+    var c = G.countdown || {}, r = cdRem(), s = Math.ceil(r / 1000);
+    var el = $('cdClock'); if (!el) return;
+    el.textContent = c.fired ? '0:00' : Math.floor(s / 60) + ':' + (s % 60 < 10 ? '0' : '') + (s % 60);
+    el.style.color = c.running ? '#d0653c' : '';
+    $('cdState').textContent = c.fired ? 'Finished' : (c.running ? 'Running' : (r > 0 ? 'Ready' : ''));
+  }
+  setInterval(function () {
+    var c = G.countdown;
+    if (c && c.running && !c.fired && Date.now() >= c.endsAt) {
+      G.countdown = { running: false, endsAt: 0, remaining: 0, fired: true };
+      commitGame();
+      if (OBS.cdAutoLive !== false && bus.obs.ready && OBS.scenes.live) switchScene(OBS.scenes.live);
+    }
+    renderCd();
+  }, 250);
+  renderAll();
+  showTab(UI.tab || 'game');
+  renderConn('off');
+  $('pv').addEventListener('load', function () { broadcast('full'); });
+  if (window.ResizeObserver) new ResizeObserver(scalePreview).observe($('previewWrap'));
+  window.addEventListener('resize', scalePreview);
+  if (OBS.auto) bus.connectObs('ws://' + OBS.host + ':' + OBS.port, OBS.password);
+  broadcast('full');
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { renderGame(); });
+})();
+</script>
+</body>
+</html>
