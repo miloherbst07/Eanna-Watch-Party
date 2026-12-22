@@ -347,9 +347,11 @@
   .bmid .bq { font: 700 32px var(--cond); line-height: 1; }
   .bmid .bst { font: 800 14px var(--sans); letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; color: #f6d2c2; }
 </style>
+<link rel="stylesheet" href="v2/live3d.css">
 </head>
 <body>
 <div id="stage">
+  <div id="frame3d"></div>
   <svg id="frameH" class="frame" width="1920" height="1080" viewBox="0 0 1920 1080" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b3c8e"/><stop offset=".5" stop-color="#5b4799"/><stop offset="1" stop-color="#a367af"/></linearGradient>
@@ -422,6 +424,8 @@
 </div>
 
 <script src="shared.js"></script>
+<script src="v2/assets/3d/glyphs.js"></script>
+<script src="v2/wp3d.js"></script>
 <script>
 (function () {
   'use strict';
@@ -475,7 +479,14 @@
   function initials(t) { return (S.teams[t].short || S.teams[t].name || '?').replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase(); }
   function logoHTML(t) {
     var src = A[logoKey(t)];
+    var d3 = !V && window.WP3D && WP3D.logo(S.teams[t].name, S.teams[t].short, src, t === 'eanna'); if (d3) return d3;
     return src ? '<img src="' + E.esc(src) + '" alt="" style="' + E.logoStyle(S, t) + '">' : '<span class="ini">' + E.esc(initials(t)) + '</span>';
+  }
+  var shown3 = {};
+  function digits(id, v, col, cap) {   // 3D score numbers: only the digits that changed flip
+    var el = $(id); if (!el || !window.WP3D) return; var was = shown3[id]; el.textContent = '';
+    if (was && was.v !== v) { WP3D.text(el, was.v, cap, col, { still: true }); WP3D.text(el, v, cap, col); } else WP3D.text(el, v, cap, col, { still: true });
+    shown3[id] = { v: v };
   }
   function period() { return S.periods[G.period] || S.periods[0]; }
   function scoreLine() { var o = order(); return S.teams[o[0]].short + ' ' + E.total(G, o[0]) + ' – ' + E.total(G, o[1]) + ' ' + S.teams[o[1]].short; }
@@ -594,6 +605,7 @@
         '<div class="venue"><svg viewBox="0 0 24 24"><path d="M12 22s7-7.2 7-12.5A7 7 0 0 0 5 9.5C5 14.8 12 22 12 22z" fill="#7656a3"/><circle cx="12" cy="9.5" r="2.6" fill="#fff"/></svg><span>' + E.esc(S.venue) + '</span></div>';
     }
     $('score').innerHTML = sc;
+    if (!V) o.forEach(function (t, i) { digits('ts_' + t, i ? t1 : t0, (i ? t1 > t0 : t0 > t1) ? 'o' : 'w', 50); });
     if (!V) { $('comp').textContent = S.competition; fit($('comp'), 21, 14); }
     $('stateT').textContent = stateText();
     fit($('stateT'), V ? 19 : 20, 13);
@@ -611,7 +623,7 @@
     if (!V) E.marquee($('slotCap'), 20, 15);
 
     // scorers
-    $('scLogo').innerHTML = A.eannaLogo ? '<img src="' + E.esc(A.eannaLogo) + '" alt="">' : '';
+    $('scLogo').innerHTML = !V && window.WP3D ? WP3D.sprite('eanna', 0) : A.eannaLogo ? '<img src="' + E.esc(A.eannaLogo) + '" alt="">' : '';
     var list = topFive();
     if (V) renderChips(list); else renderRows(list);
 
@@ -637,7 +649,7 @@
     });
 
     // bar
-    if (!$('ball').firstChild) $('ball').innerHTML = E.ballSVG();
+    if (!$('ball').firstChild) $('ball').innerHTML = !V && window.WP3D ? WP3D.sprite('ball', 0) : E.ballSVG();
     $('badge2t').textContent = E.fill(S.twoMinText, { q: p.short });
     $('badge2').classList.toggle('on', twoOn);
     if (G.popup && G.popup.id !== lastPopupId) {
@@ -714,6 +726,7 @@
       return '<div class="bteam">' + parts.join('') + '</div>';
     };
     $('bug').innerHTML = team(o[0], t0, false) + '<div class="bmid"><span class="bq">' + E.esc(p.short) + '</span><span class="bst">' + E.esc(st) + '</span></div>' + team(o[1], t1, true);
+    if (!V) o.forEach(function (t, i) { digits('bs_' + t, i ? t1 : t0, (i ? t1 > t0 : t0 > t1) ? 'o' : 'w', 48); });
     each('#bug .bn', function (el) { E.marquee(el, 24, 17); });
   }
 
@@ -733,8 +746,8 @@
     $('bar').classList.toggle('rteam', !!rightTeam);
     $('barLogoR').innerHTML = rightTeam ? logoHTML(rightTeam) : '';
     var b = $('barBig'), s = $('barSub');
-    b.textContent = big; s.textContent = sub;
-    fit(b, V ? 120 : 150, V ? 48 : 64, true); E.marquee(s, V ? 28 : 32, 18, sub);
+    if (V || !window.WP3D) b.textContent = big; s.textContent = sub;
+    if (V || !window.WP3D) fit(b, V ? 120 : 150, V ? 48 : 64, true); else if (animate || b._t !== big || b._w !== b.clientWidth) { b._t = null; WP3D.fit(b, big, 130, b.clientWidth - 10, 'w', { still: !animate && b._w3 === big }); b._w3 = big; b._t = big; b._w = b.clientWidth; } E.marquee(s, V ? 28 : 32, 18, sub);
     if (animate || big !== lastBig) { retrigger(b, 'enter'); retrigger(s, 'enter'); }
     lastBig = big;
   }
@@ -755,7 +768,7 @@
     tickerSig = sig;
     var track = $('ttrack'), win = $('twin');
     if (!win.clientWidth) { tickerSig = ''; return; }
-    var seq = S.ticker.items.filter(function (it) { return it.text; }).map(function (it) {
+    var seq = S.ticker.items.filter(function (it) { return it.text && !/^\[.*\]$/.test(it.text.trim()); }).map(function (it) {
       var ic = E.ICONS[it.platform] ? '<img class="pi" src="' + E.ICONS[it.platform] + '" alt="">' : '<span class="gl">' + (E.GLYPHS[it.platform] || E.GLYPHS.other) + '</span>';
       return '<span class="ti">' + ic + E.esc(it.text) + '</span>';
     }).join('');

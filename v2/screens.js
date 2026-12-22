@@ -10,23 +10,17 @@
   function esc(s) { return E.esc(s == null ? '' : String(s)); }
 
   /* ---------- background layers ---------- */
-  function rep(word, n) { var s = ''; for (var i = 0; i < n; i++) s += '<span>' + word + '</span>'; return s + s; }
-  var court = '<svg class="L" id="court" viewBox="0 0 1920 1080">' +
-    '<path class="ln o" d="M60 1080 L560 330 L1360 330 L1860 1080"/>' +
-    '<path class="ln p" d="M770 330 L700 700 L1220 700 L1150 330"/>' +
-    '<path class="ln p" d="M700 700 A260 90 0 0 0 1220 700"/>' +
-    '<path class="ln o" d="M380 330 L320 520 Q960 1080 1600 520 L1540 330"/>' +
-    '<ellipse class="ln p" cx="960" cy="1080" rx="320" ry="90"/></svg>';
-  var bgHTML = '<div class="L" id="bg"></div><div class="L" id="carbon"></div>' +
-    '<div class="L"><div class="wall w1">' + rep('ÉANNA', 6) + '</div><div class="wall w2">' + rep('SUPER LEAGUE', 4) + '</div>' +
-    '<div class="wall w3">' + rep('WATCH PARTY', 4) + '</div><div class="wall w4">' + rep('ÉANNA', 6) + '</div></div>' + court +
-    '<div class="L"><div class="beam"></div><div class="beam b2"></div></div>';
-  var fgHTML = '<div class="L" id="grain"></div><div class="L" id="vig"></div>';
-  var labelHTML = '<div id="label" class="inL d1"><span class="live"><span class="dot"></span><b>ÉANNA</b></span><i></i><span id="lblMid">Watch Party</span><i></i><span>26/27</span></div>';
+  var D = window.WP3D;
+  // layers, back to front: 3D arena video -> drifting type -> light -> content (moves with the camera) -> bokeh -> grain + vignette
+  var ARENA = { soon: 'arena-soon', final: 'arena-final' }[MODE] || 'arena-break';
+  var bokeh = ''; for (var b = 0; b < 16; b++) bokeh += '<i style="--x:' + (b * 137 % 100) + ';--s:' + (14 + b * 29 % 46) + 'px;--d:' + (13 + b * 7 % 11) + 's;--l:-' + (b * 3.7 % 20) + 's;--c:' + ['#D0653C', '#A367AF', '#DFDBE7', '#7656A3'][b % 4] + '"></i>';
+  var bgHTML = '<div class="L" id="bg"></div><div class="L par" id="arena"><video id="arenaV" src="assets/3d/' + ARENA + '.webm" poster="assets/3d/' + ARENA + '.jpg" muted loop autoplay playsinline></video></div>' +
+    '<div class="L" id="shade"></div><div class="L" id="vig"></div><div class="L"><div class="beam"></div><div class="beam b2"></div></div>';
+  var fgHTML = '<div class="L" id="confetti"></div><div class="L" id="bokeh">' + bokeh + '</div><div class="L" id="grain"></div>';
+  var labelHTML = '<div id="label" class="inL d1"><span class="live"><span class="dot"></span><b>ÉANNA</b></span><i></i><span id="lblMid">Watch Party</span><i></i><span>26/27</span><span class="lg">' + D.sprite('league', 3) + '</span></div>';
   var footHTML = '<div id="foot" class="in d6"><div id="tick"><div class="lab" id="tickLab">Follow us</div><div class="win"><div class="track" id="track"></div></div></div>' +
-    '<div id="spons"><div class="cap">Partners</div><img src="assets/griffith-college-white.png" alt="Griffith College"><img src="assets/upmc-ssc-white.png" alt="UPMC Sports Surgery Clinic"></div></div>';
-  var crestHTML = '<div class="crest3d inS d2"><div class="glow"></div><div class="ring"></div><div class="ring r2"></div>' +
-    '<div class="spr"></div><img src="assets/crest-dark.png" alt="Éanna crest" class="fb"></div>';
+    '<div id="spons"><div class="cap">Partners</div><span class="pl">' + D.sprite('griffith', 0) + '</span><span class="pl">' + D.sprite('upmc', 0) + '</span></div></div>';
+  var crestHTML = '<div class="crest3d inS d2"><div class="glow"></div><div class="ring"></div><div class="ring r2"></div><div class="shadow"></div>' + D.sprite('eanna', 0) + '</div>';
 
   var main = '';
   if (MODE === 'soon') {
@@ -40,44 +34,28 @@
       '<div id="brkScore" class="inS d4"></div><div id="brkQ" class="qt in d5"></div>' + crestHTML + '</div>';
   }
   $('stage').innerHTML = bgHTML + main + labelHTML + footHTML + fgHTML;
-  // 3D crest idle loop: Blender render, 75 frames at 15 fps on a 10-column sprite sheet (exact colours, unlike VP9 alpha)
-  var spr = new Image();
-  spr.onload = function () {
-    var els = document.querySelectorAll('.crest3d .spr'), f = 0;
-    [].forEach.call(document.querySelectorAll('.crest3d .fb'), function (i) { i.style.display = 'none'; });
-    setInterval(function () {
-      f = (f + 1) % 75;
-      [].forEach.call(els, function (el) { el.style.backgroundPosition = (f % 10) / 9 * 100 + '% ' + Math.floor(f / 10) / 7 * 100 + '%'; });
-    }, 1000 / 15);
-  };
-  spr.src = 'assets/crest-idle.webp';
+  var vid = $('arenaV'); D.sway(vid, 10);
+  function playVid() { var p = vid.play(); if (p && p.catch) p.catch(function () {}); }
+  playVid(); vid.addEventListener('canplay', playVid); document.addEventListener('visibilitychange', playVid);
 
   /* ---------- helpers ---------- */
   function order() { return S.eannaFirst ? ['eanna', 'opp'] : ['opp', 'eanna']; }
   function initials(t) { return (S.teams[t].short || S.teams[t].name || '?').replace(/[^A-Za-zÀ-ÿ0-9]/g, '').slice(0, 3).toUpperCase(); }
   function logoHTML(t) {
     var src = A[t === 'eanna' ? 'eannaLogo' : 'oppLogo'];
-    return src ? '<img src="' + esc(src) + '" alt="">' : '<span class="ini">' + esc(initials(t)) + '</span>';
+    return D.logo(S.teams[t].name, S.teams[t].short, src, t === 'eanna') || '<span class="ini">' + esc(initials(t)) + '</span>';
   }
   function period() { return S.periods[G.period] || S.periods[0]; }
   function stack(el, text) {
     if (!el || el.getAttribute('data-t') === text) return;
     el.setAttribute('data-t', text);
-    el.innerHTML = '<span class="e e2">' + esc(text) + '</span><span class="e e1">' + esc(text) + '</span><span class="f">' + esc(text) + '</span>';
-    if (!el.dataset.max) { el.style.fontSize = ''; el.dataset.max = parseInt(getComputedStyle(el).fontSize, 10) || 200; }
-    fit(el, +el.dataset.max);
-    el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
-  }
-  function fit(el, max) {
-    var box = el.parentNode.clientWidth || 1600, s = max;
-    el.style.fontSize = s + 'px';
-    while (el.scrollWidth > box && s > 70) { s -= 4; el.style.fontSize = s + 'px'; }
+    D.fit(el, text, { soon: 150, final: 128 }[MODE] || 158, MODE === 'soon' ? 960 : 1500, 'w');
   }
   function scoreHTML() {
     var o = order(), t0 = E.total(G, o[0]), t1 = E.total(G, o[1]), p = period();
     function side(t, tot, other, cls) {
       return '<div class="sbt ' + cls + '"><div class="logo">' + logoHTML(t) + '</div><div class="nm">' + esc(S.teams[t].short || S.teams[t].name) +
-        '</div><div class="sc' + (tot > other ? ' lead' : '') + '">' + tot + '</div></div>';
+        '</div><div class="sc" id="sc_' + t + '" data-v="' + tot + '" data-c="' + (tot > other ? 'o' : 'w') + '"></div></div>';
     }
     var mid = MODE === 'final' ? '<b>FT</b><span>Final</span>' : '<b>' + esc(p.short) + '</b><span>' + (G.mode === 'end' ? 'End' : 'Live') + '</span>';
     return side(o[0], t0, t1, 'l') + '<div class="sbmid">' + mid + '</div>' + side(o[1], t1, t0, 'r');
@@ -85,7 +63,7 @@
   function quarterTable() {
     var o = order(), cols = [];
     S.periods.forEach(function (pp, i) { if (i < 4 || i <= G.period || G.scores.eanna[i] || G.scores.opp[i]) cols.push(i); });
-    var tmpl = 'grid-template-columns:170px repeat(' + cols.length + ',90px) 110px';
+    var tmpl = 'grid-template-columns:220px repeat(' + cols.length + ',90px) 110px';
     var q = '<div class="qr hd" style="' + tmpl + '"><div class="c tn"></div>';
     cols.forEach(function (i) { q += '<div class="c' + (i === G.period ? ' now' : '') + '">' + esc(S.periods[i].col) + '</div>'; });
     q += '<div class="c">T</div></div>';
@@ -98,6 +76,16 @@
       q += '<div class="c tot">' + E.total(G, t) + '</div></div>';
     });
     return q;
+  }
+  var scoreSig = '';
+  function putScore() {   // logos only redraw when the teams change; numbers flip digit by digit
+    var o = order(), p = period(), sig = JSON.stringify([o, S.teams, (A.oppLogo || '').length, p.short, G.mode, MODE]);
+    if (sig !== scoreSig) { scoreSig = sig; $('brkScore').innerHTML = scoreHTML(); }
+    fitNames();
+    o.forEach(function (t, i) { var v = E.total(G, t), w = E.total(G, o[1 - i]); D.fit($('sc_' + t), String(v), 118, 215, v > w ? 'o' : 'w'); });
+  }
+  function fitNames() {   // long club names shrink to fit instead of being cut off
+    [].forEach.call(document.querySelectorAll('.sbt .nm,#match .nm'), function (el) { el.style.fontSize = ''; var f = parseInt(getComputedStyle(el).fontSize, 10); while (el.scrollWidth > el.clientWidth + 1 && f > 20) el.style.fontSize = (--f) + 'px'; });
   }
   function scoreLine() { var o = order(); return S.teams[o[0]].short + ' ' + E.total(G, o[0]) + ' – ' + E.total(G, o[1]) + ' ' + S.teams[o[1]].short; }
 
@@ -123,32 +111,44 @@
     if (MODE !== 'soon') return;
     var c = G.countdown || {}, rem = cdRemaining(), done = c.fired || (c.running && rem <= 0);
     var el = $('cdTime');
-    el.textContent = done ? (S.countdownDone || "We're live!") : fmt(rem);
+    if (done) D.fit(el, S.countdownDone || "We're live!", 150, 900, 'o'); else D.text(el, fmt(rem), 196, 'o', { tab: true });
     el.classList.toggle('done', !!done);
     el.classList.toggle('final', !done && c.running && rem <= 10000);
   }
   setInterval(tick, 200);
 
+  function confetti(on) {   // only when Éanna win
+    var c = $('confetti'); if (!on) { c.innerHTML = ''; return; } if (c.firstChild) return;
+    var h = ''; for (var i = 0; i < 70; i++) h += '<i style="--x:' + (i * 61.8 % 100).toFixed(1) + ';--w:' + (10 + i * 7 % 14) + 'px;--d:' + (6 + i * 3 % 6) + 's;--l:-' + (i * 1.37 % 12).toFixed(2) + 's;--r:' + (i * 47 % 360) + 'deg;--c:' + ['#D0653C', '#A367AF', '#DFDBE7', '#e3875f', '#7656A3'][i % 5] + '"></i>';
+    c.innerHTML = h;
+  }
   function render() {
     renderTicker();
     var o = order();
     if (MODE === 'soon') {
       $('cdSub').textContent = [S.competition, S.countdownSub].filter(Boolean).join(' · ');
       stack($('cdTitleW'), S.countdownTitle || 'Starting soon');
-      $('match').innerHTML = '<div class="logo">' + logoHTML(o[0]) + '</div><div class="nm">' + esc(S.teams[o[0]].short) + '</div><div class="vs">VS</div>' +
-        '<div class="nm">' + esc(S.teams[o[1]].short) + '</div><div class="logo">' + logoHTML(o[1]) + '</div>';
+      var ms = JSON.stringify([o, S.teams, (A.oppLogo || '').length]);
+      if (ms !== scoreSig) {
+        scoreSig = ms;
+        $('match').innerHTML = '<div class="logo">' + logoHTML(o[0]) + '</div><div class="nm">' + esc(S.teams[o[0]].short) + '</div><div class="vs"></div>' +
+          '<div class="nm">' + esc(S.teams[o[1]].short) + '</div><div class="logo">' + logoHTML(o[1]) + '</div>';
+        D.text($('match').querySelector('.vs'), 'VS', 50, 'o'); fitNames();
+      }
       $('lblMid').textContent = 'Watch Party';
       tick();
     } else if (MODE === 'final') {
       var tE = E.total(G, 'eanna'), tO = E.total(G, 'opp');
       $('finEyebrow').textContent = S.competition || 'Super League';
       stack($('finTitle'), (S.periods[3] && S.periods[3].end) || 'Full Time');
-      $('brkScore').innerHTML = scoreHTML();
+      putScore();
       var list = S.players.map(function (pl) { return { num: pl.num, name: pl.name, pts: G.playerPts[pl.id] || 0 }; })
         .filter(function (x) { return x.pts > 0; }).sort(function (a, b) { return b.pts - a.pts; }).slice(0, 3);
       $('finScorers').innerHTML = list.map(function (x) {
-        return '<div class="ps"><div class="num">#' + esc(x.num) + '</div><div class="pn">' + esc(x.name) + '</div><div class="pt">' + x.pts + '<small>PTS</small></div></div>';
+        return '<div class="ps"><div class="num">#' + esc(x.num) + '</div><div class="pn">' + esc(x.name) + '</div><div class="pt"><b data-p="' + x.pts + '"></b><small>PTS</small></div></div>';
       }).join('');
+      [].forEach.call(document.querySelectorAll('#finScorers b'), function (e) { D.text(e, e.dataset.p, 42, 'o'); });
+      confetti(tE > tO);
       $('finThanks').textContent = (tE > tO ? 'Éanna win · ' : '') + (S.brbSubFinal || 'Thanks for watching');
       $('lblMid').textContent = 'Full time';
     } else {
@@ -163,7 +163,7 @@
       $('brkSub').textContent = E.fill(sub, vars);
       var started = G.period > 0 || E.total(G, 'eanna') + E.total(G, 'opp') > 0;
       document.body.classList.toggle('noscore', !started);
-      $('brkScore').innerHTML = scoreHTML();
+      putScore();
       $('brkQ').innerHTML = started ? quarterTable() : '';
       $('lblMid').textContent = G.mode === 'timeout' ? 'Timeout' : (G.mode === 'end' ? p.end : 'Watch Party');
     }
@@ -187,7 +187,5 @@
   bus.onObsReady = function () { bus.send({ type: 'hello' }, { skipStorage: true }); };
   if (params.get('obs') !== '0') bus.connectObs('ws://' + (params.get('host') || '127.0.0.1') + ':' + (params.get('port') || '4455'), params.get('pw') || '');
   bus.send({ type: 'hello' }, { toParent: true });
-  function refit() { [].forEach.call(document.querySelectorAll('.stack'), function (el) { if (el.dataset.max) fit(el, +el.dataset.max); }); }
-  if (document.fonts) { document.fonts.ready.then(refit); document.fonts.addEventListener('loadingdone', refit); }
-  setTimeout(refit, 800); setTimeout(refit, 2500);
+  if (document.fonts) document.fonts.ready.then(fitNames); setTimeout(fitNames, 1200);
 })();

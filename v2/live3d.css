@@ -1,0 +1,58 @@
+/* Live overlay + score bug in 3D: same layout and camera hole as before, new materials (landscape only) */
+@import url('wp3d.css');
+
+body:not(.v) #frameH{display:none}
+#frame3d{position:absolute;inset:0;background:url(assets/3d/live-frame.webp) 0 0/1920px 1080px;display:none;overflow:hidden}
+body:not(.v):not(.bug):not(.cd) #frame3d{display:block}
+/* slow light passing over the leather, never over the camera */
+#frame3d::after{content:'';position:absolute;top:-20%;left:0;width:300px;height:150%;background:linear-gradient(90deg,transparent,rgba(223,219,231,.16),transparent);transform:translateX(-600px) rotate(16deg);animation:fsw 14s ease-in-out infinite}
+#frame3d{clip-path:path(evenodd,'M0 0H1920V1080H0Z M406 24H1514A22 22 0 0 1 1536 46V650A22 22 0 0 1 1514 672H406A22 22 0 0 1 384 650V46A22 22 0 0 1 406 24Z')}
+@keyframes fsw{0%,35%{transform:translateX(-600px) rotate(16deg)}85%,100%{transform:translateX(2300px) rotate(16deg)}}
+body:not(.v) .card{--navy:#fff;--violet:#e9a184;--muted:#c4badf;--line:rgba(223,219,231,.16);--tint:rgba(20,14,54,.45);color:#fff;border-radius:18px;
+  background:linear-gradient(180deg,rgba(150,128,210,.40),rgba(91,71,153,.22) 34%,rgba(43,39,99,.66)),url(assets/3d/tx-brushed.webp) center/960px,#5B4799;background-blend-mode:normal,soft-light,normal;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 2px 0 0 rgba(255,255,255,.14),inset -2px 0 0 rgba(20,14,54,.3),inset 0 -3px 6px rgba(20,14,54,.5),0 3px 0 #40316f,0 6px 0 #352858,0 8px 0 #D0653C,0 20px 24px rgba(14,9,40,.6)}
+body:not(.v) .head{background:linear-gradient(180deg,rgba(43,39,99,.55),rgba(43,39,99,.85));box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -2px 0 #D0653C;text-shadow:0 2px 0 #1d1846}
+body:not(.v) #score .trow{padding:0 16px 0 8px;gap:8px}
+body:not(.v) #score .logo{width:112px;height:112px;filter:drop-shadow(0 8px 7px rgba(14,9,40,.6))}
+body:not(.v) .tname{text-shadow:0 2px 0 #2B2763,0 4px 0 #2B2763}
+body:not(.v) .tscore{min-width:86px;height:60px;background:none!important;color:#fff!important;font-size:0}
+body:not(.v) .qpill,body:not(.v) .key .n{background:linear-gradient(180deg,#e3875f,#D0653C 55%,#b65016);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 3px 0 #74300b,0 6px 8px rgba(14,9,40,.4)}
+body:not(.v) .venue{color:#DFDBE7}
+body:not(.v) .qrow .c.now{background:rgba(208,101,60,.24)}
+body:not(.v) .qrow.hd .c.now{color:#e9a184}
+body:not(.v) .qrow .c.tot{background:rgba(20,14,54,.45)}
+body:not(.v) .qrow .c.dim{color:rgba(223,219,231,.4)}
+body:not(.v) .srow.first{background:linear-gradient(90deg,rgba(208,101,60,.42),rgba(208,101,60,.10));box-shadow:inset 0 2px 0 rgba(255,255,255,.28),0 3px 0 rgba(20,14,54,.5)}
+body:not(.v) .srow .rk{color:#c4badf}
+body:not(.v) .pt b,body:not(.v) .first .pt b{background:none;color:#fff;text-shadow:0 1px 0 #D0653C,1px 2px 0 #D0653C,2px 3px 0 #b65016,3px 4px 0 #b65016,3px 8px 8px rgba(14,9,40,.5)}
+body:not(.v) .ph .nm,body:not(.v) .ph .pt b{color:rgba(223,219,231,.45);text-shadow:none}
+body:not(.v) .flash,body:not(.v) .first.flash{animation:fl3 1.2s ease}
+@keyframes fl3{0%{background:rgba(227,135,95,.75)}}
+body:not(.v) .key{background:rgba(20,14,54,.28);box-shadow:inset 0 2px 5px rgba(14,9,40,.4)}
+body:not(.v) .key.done{background:rgba(208,101,60,.34)}
+body:not(.v) .key .tx{color:#fff}
+body:not(.v) #scorers .head .mini{width:58px;height:58px;filter:drop-shadow(0 4px 4px rgba(14,9,40,.6))}
+body:not(.v) #scorers .head .mini .l3d{width:58px;height:58px}
+/* big bar */
+body:not(.v) #bar .lb,body:not(.v) #bar.rteam .rb{background:radial-gradient(circle at 50% 45%,rgba(163,103,175,.5),transparent 70%),rgba(20,14,54,.35);box-shadow:inset 0 0 26px rgba(14,9,40,.6)}
+body:not(.v) #bar .logo{width:246px;height:246px;filter:drop-shadow(0 16px 14px rgba(14,9,40,.6))}
+body:not(.v) #bar .big{height:172px;padding:14px 0 0;color:#fff;overflow:visible}
+body:not(.v) #bar .sub{color:#fff;text-shadow:0 2px 0 #2B2763;margin-top:4px}
+body:not(.v) #bar.pop{background:linear-gradient(100deg,rgba(43,39,99,.55),rgba(118,86,163,.2) 50%,rgba(163,103,175,.45)),url(assets/3d/tx-brushed.webp) center/1512px,#7656A3;background-blend-mode:normal,soft-light,normal}
+body:not(.v) #bar.pop .sub{color:#fff}
+body:not(.v) #bar .badge2,body:not(.v) .two{background:linear-gradient(180deg,#e3875f,#D0653C 55%,#b65016)}
+body:not(.v) #ticker{background:linear-gradient(180deg,rgba(120,100,185,.6),rgba(43,39,99,.75)),#4a3a86;box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 3px 0 #2f2456,0 5px 0 #D0653C,0 12px 16px rgba(14,9,40,.5)}
+body:not(.v) #ticker .lab{background:linear-gradient(180deg,#e3875f,#D0653C 55%,#b65016);text-shadow:0 2px 0 #74300b}
+/* score bug on the "AD Not Live" scene */
+body:not(.v) #bug{overflow:visible;height:104px;border-radius:20px;background:linear-gradient(180deg,rgba(150,128,210,.42),rgba(91,71,153,.2) 34%,rgba(43,39,99,.7)),url(assets/3d/tx-brushed.webp) center/960px,#5B4799;background-blend-mode:normal,soft-light,normal;
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 3px 0 #40316f,0 6px 0 #352858,0 8px 0 #D0653C,0 18px 22px rgba(14,9,40,.55)}
+body:not(.v) #bug{--navy:#fff}
+body:not(.v) .bteam{gap:10px;padding:0 20px 0 10px}
+body:not(.v) .bteam:last-child{padding:0 10px 0 20px}
+body:not(.v) .bteam .logo{width:128px;height:128px;margin:-12px 0;filter:drop-shadow(0 8px 7px rgba(14,9,40,.6))}
+body:not(.v) .bteam .bn{font-size:26px;text-shadow:0 2px 0 #2B2763,0 4px 0 #2B2763}
+body:not(.v) .bteam .bs{height:54px;font-size:0;min-width:76px}
+body:not(.v) .bmid{height:116px;margin:0;border-radius:16px;background:linear-gradient(180deg,#e3875f,#D0653C 55%,#b65016);box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 4px 0 #8f3d10,0 8px 0 #74300b,0 14px 16px rgba(14,9,40,.45)}
+body:not(.v) .bmid .bq{font-size:40px;text-shadow:0 2px 0 #8f3d10,0 4px 0 #74300b}
+body:not(.v) .bmid .bst{color:#fff}
+body:not(.v) #bar .rb .ball{width:168px;height:168px}
