@@ -159,13 +159,19 @@
       else if (G.mode === 'end' && next && G.period < 3) { title = p.end; sub = S.brbSubBreak; }
       else if (G.mode === 'end') { title = p.end; sub = S.brbSubFinal; }
       else { title = S.brbTitle; sub = S.brbSub; }
+      // each OBS scene has its own page (window.WP2_BREAK), so it says the right thing even if the control panel was not touched
+      var F = window.WP2_BREAK, P = S.periods, label = null;
+      if (F === 'halftime') { title = label = (P[1] && P[1].end) || 'Halftime'; sub = S.brbSubBreak; vars.next = P[2] ? P[2].name : ''; }
+      else if (F === 'quarter') { title = label = (G.period === 0 || G.period === 2) ? p.end : 'Quarter break'; sub = S.brbSubBreak; vars.next = next && G.period < 3 ? next.name : 'Next quarter'; }
+      else if (F === 'timeout') { title = label = S.timeoutWord || 'Timeout'; sub = S.brbSubTimeout; }
+      else if (F === 'brb') { title = S.brbTitle; sub = S.brbSub; label = 'Watch Party'; }
       stack($('brkTitle'), title || 'Be right back');
       $('brkSub').textContent = E.fill(sub, vars);
       var started = G.period > 0 || E.total(G, 'eanna') + E.total(G, 'opp') > 0;
       document.body.classList.toggle('noscore', !started);
       putScore();
       $('brkQ').innerHTML = started ? quarterTable() : '';
-      $('lblMid').textContent = G.mode === 'timeout' ? 'Timeout' : (G.mode === 'end' ? p.end : 'Watch Party');
+      $('lblMid').textContent = label ? label : G.mode === 'timeout' ? 'Timeout' : (G.mode === 'end' ? p.end : 'Watch Party');
     }
   }
 
