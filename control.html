@@ -194,7 +194,7 @@
             <label class="f"><span>Line underneath</span><input type="text" data-path="countdownSub" placeholder="e.g. Tip-off 7:00pm"></label>
             <label class="f"><span>At 0:00 it says</span><input type="text" data-path="countdownDone"></label>
           </div>
-          <p class="hint">Start switches OBS to your Starting Soon scene, and at 0:00 it jumps to Live (set the scenes in Connect OBS).</p>
+          <p class="hint">Start switches OBS to your Starting Soon scene, and at 0:00 it plays the intro video and then goes Live (set the scenes in Connect OBS).</p>
         </section>
         <section>
           <h3>Quarter <span class="r row"><button class="btn sm" data-act="nextq">Start next quarter ›</button></span></h3>
@@ -405,6 +405,7 @@
           <div class="grid2" id="sceneMap"></div>
           <label class="check" style="margin-top:6px"><input type="checkbox" id="autoReturn"> Go back to the Live scene when a break video finishes</label>
           <label class="check"><input type="checkbox" id="cdAutoLive"> Go to the Live scene when the countdown reaches 0:00</label>
+          <label class="check"><input type="checkbox" id="cdIntro"> Play the intro video first, then go Live when it finishes</label>
           <p class="hint">Connect to OBS first so your scene names appear. If you use Aitum Vertical with linked scenes, the vertical canvas follows automatically.</p>
         </section>
       </div>
@@ -452,7 +453,7 @@
     S = E.mergeDefaults(saved.settings, E.DEFAULT_SETTINGS);
     A = E.mergeDefaults(saved.assets, E.DEFAULT_ASSETS);
     G = E.normaliseGame(saved.game, S);
-    OBS = E.mergeDefaults(saved.obs, { host: '127.0.0.1', port: '4455', password: '', auto: false, autoSwitch: true, autoReturn: true, scenes: { live: '', timeout: '', quarterBreak: '', halftime: '', fullTime: '', startingSoon: '', brb: '' }, cdAutoLive: true });
+    OBS = E.mergeDefaults(saved.obs, { host: '127.0.0.1', port: '4455', password: '', auto: false, autoSwitch: true, autoReturn: true, scenes: { live: '', timeout: '', quarterBreak: '', halftime: '', fullTime: '', startingSoon: '', intro: '', brb: '' }, cdAutoLive: true, cdIntro: true });
     UI = E.mergeDefaults(saved.ui, { preview: true, tab: 'game', pvMode: 'h', mmiDone: false });
     if (E.isOldClubLogo(A.eannaLogo)) A.eannaLogo = E.CLUB_LOGO;
     if (!UI.mmiDone) {
@@ -497,7 +498,7 @@
     }).catch(function () {});
   }
   function guessSceneMap() {
-    var guess = { live: /^live/i, timeout: /time ?out/i, quarterBreak: /quarter|break/i, halftime: /half/i, fullTime: /post|full|final|end/i, startingSoon: /soon|count|starting/i, brb: /right back|brb/i };
+    var guess = { live: /^live/i, timeout: /time ?out/i, quarterBreak: /quarter|break/i, halftime: /half/i, fullTime: /post|full|final|end/i, startingSoon: /soon|count|starting/i, intro: /^intro/i, brb: /right back|brb/i };
     Object.keys(guess).forEach(function (k) {
       if (OBS.scenes[k] && scenes.indexOf(OBS.scenes[k]) >= 0) return;
       var m = scenes.filter(function (n) { return guess[k].test(n) && !(k === 'quarterBreak' && /half/i.test(n)); })[0];
@@ -515,7 +516,18 @@
     return 'live';
   }
   function autoScene() { if (OBS.autoSwitch && bus.obs.ready) switchScene(OBS.scenes[sceneKindForMode()]); }
-  function onMediaEnded() {
+  /* Countdown done: play the intro scene if there is one, then Live. The timer is a safety net in case OBS never says the video ended. */
+  var introTimer = 0;
+  function introToLive() { clearTimeout(introTimer); introTimer = 0; if (OBS.scenes.live && currentScene === OBS.scenes.intro) switchScene(OBS.scenes.live); }
+  function countdownDone() {
+    if (OBS.cdAutoLive === false || !bus.obs.ready || !OBS.scenes.live) return;
+    var intro = OBS.scenes.intro;
+    if (OBS.cdIntro === false || !intro || scenes.indexOf(intro) < 0) { switchScene(OBS.scenes.live); return; }
+    switchScene(intro); clearTimeout(introTimer); introTimer = setTimeout(introToLive, 12000);
+  }
+  function onMediaEnded(d) {
+    /* the intro video only ever moves Intro -> Live; leaving it early must not trigger a switch */
+    if (d && /intro/i.test(d.inputName || '')) { if (OBS.cdIntro !== false && currentScene === OBS.scenes.intro) introToLive(); return; }
     if (!OBS.autoReturn || !OBS.scenes.live || currentScene === OBS.scenes.live) return;
     var breaks = [OBS.scenes.timeout, OBS.scenes.quarterBreak, OBS.scenes.halftime].filter(Boolean);
     if (breaks.indexOf(currentScene) < 0) return;
@@ -763,6 +775,7 @@
     if (e.target.id === 'obsHost' || e.target.id === 'obsPort' || e.target.id === 'obsPw') { readObsFields(); save(); renderUrls(); return; }
     if (e.target.id === 'autoSwitch') { OBS.autoSwitch = e.target.checked; save(); return; }
     if (e.target.id === 'autoReturn') { OBS.autoReturn = e.target.checked; save(); return; }
+    if (e.target.id === 'cdIntro') { OBS.cdIntro = e.target.checked; save(); return; }
     if (e.target.id === 'cdAutoLive') { OBS.cdAutoLive = e.target.checked; save(); return; }
     if (e.target.dataset.smap) { OBS.scenes[e.target.dataset.smap] = e.target.value; save(); renderScenes(); return; }
     onField(e);
@@ -1099,9 +1112,9 @@
       return '<button class="btn scenebtn' + (live ? ' live' : '') + '" data-act="scene" data-name="' + esc(n) + '">' + (live ? '<span class="dot"></span>' : '') + esc(n) + '</button>';
     }).join('') || '<p class="hint">No scenes found.</p>';
   }
-  var SMAP = [['startingSoon', 'Starting Soon (countdown)'], ['live', 'Live (quarter / back in play)'], ['timeout', 'Timeout'], ['quarterBreak', 'End of Q1 / Q3'], ['halftime', 'Halftime'], ['fullTime', 'Full time'], ['brb', 'Be Right Back (general)']];
+  var SMAP = [['startingSoon', 'Starting Soon (countdown)'], ['intro', 'Intro video (after the countdown)'], ['live', 'Live (quarter / back in play)'], ['timeout', 'Timeout'], ['quarterBreak', 'End of Q1 / Q3'], ['halftime', 'Halftime'], ['fullTime', 'Full time'], ['brb', 'Be Right Back (general)']];
   function renderSceneMap() {
-    $('autoSwitch').checked = !!OBS.autoSwitch; $('autoReturn').checked = !!OBS.autoReturn; $('cdAutoLive').checked = OBS.cdAutoLive !== false;
+    $('autoSwitch').checked = !!OBS.autoSwitch; $('autoReturn').checked = !!OBS.autoReturn; $('cdAutoLive').checked = OBS.cdAutoLive !== false; $('cdIntro').checked = OBS.cdIntro !== false;
     $('sceneMap').innerHTML = SMAP.map(function (m) {
       var opts = ['<option value="">— don\'t switch —</option>'].concat(scenes.map(function (n) { return '<option' + (OBS.scenes[m[0]] === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }));
       if (OBS.scenes[m[0]] && scenes.indexOf(OBS.scenes[m[0]]) < 0) opts.push('<option selected>' + esc(OBS.scenes[m[0]]) + '</option>');
@@ -1146,7 +1159,7 @@
     if (c && c.running && !c.fired && Date.now() >= c.endsAt) {
       G.countdown = { running: false, endsAt: 0, remaining: 0, fired: true };
       commitGame();
-      if (OBS.cdAutoLive !== false && bus.obs.ready && OBS.scenes.live) switchScene(OBS.scenes.live);
+      countdownDone();
     }
     renderCd();
   }, 250);
