@@ -39,6 +39,10 @@
   .tab { display: none; }
   .tab.on { display: block; }
   .cols { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+  @media (max-width: 900px) {
+    #tab-game .cols > div:first-child { display: flex; flex-direction: column; }
+    #tab-game section { order: 5; } #tab-game section:has(#qbtns) { order: 1; } #tab-game section:has(#players) { order: 2; } #tab-game section:has(#oppScore) { order: 3; } #tab-game section:has(#barbtns) { order: 4; } #cdSec { order: 9 !important; }
+  }
   @media (min-width: 1100px) { .cols.two { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
   section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 14px; }
   section > h3 { margin: 0 0 12px; font-size: 12px; font-weight: 900; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 8px; }
