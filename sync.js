@@ -12,6 +12,7 @@ const KEY = P.key("eanna_wp_sync");
 const J = JSON.stringify, same = (a, b) => J(a) === J(b);
 let mem = {}; try { mem = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) {}
 const ua = navigator.userAgent, touchMac = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+const handheld = Q.has("hand") || /iPhone|iPad|Android/.test(ua) || touchMac;
 mem.id = mem.id || Math.random().toString(36).slice(2, 10);
 mem.name = mem.name || (/iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) || touchMac ? "iPad" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : "Computer");
 const keep = () => { try { localStorage.setItem(KEY, J(mem)); } catch (e) {} };
@@ -87,7 +88,7 @@ function listen() {
   unsubs.push(onSnapshot(D.game, { includeMetadataChanges: true }, s => {
     if (s.metadata.fromCache && !serverOk && !s.metadata.hasPendingWrites) return;
     if (!s.metadata.fromCache) { serverOk = true; problem = ""; }
-    if (!s.exists()) { if (!s.metadata.fromCache && !ready) { waiting = blank(); if (!waiting) startFromHere(); } return status(); }
+    if (!s.exists()) { if (!s.metadata.fromCache && !ready) { waiting = handheld || blank(); if (!waiting) startFromHere(); } return status(); }
     waiting = false;
     const df = docFlat(s.data());
     if (!ready) {
@@ -137,7 +138,7 @@ function status() {
   P.syncStatus({ signedIn: !!user, on: !!user && ready && serverOk && !problem && navigator.onLine !== false, problem, offline: navigator.onLine === false, name: mem.name, email: user ? user.email : "", devices: list, obs: list.some(d => d.obs), before: !!mem.before, waiting });
 }
 window.WPSync = {
-  changed: soon => pushSoon(soon ? 250 : 0), filesChanged: pushFilesSoon,
+  changed: soon => { if (waiting && !handheld && !blank()) startFromHere(); else pushSoon(soon ? 250 : 0); }, filesChanged: pushFilesSoon,
   cmd: (k, name) => { if (user && ready) setDoc(D.live, { kind: "wplive", cmd: { id: Math.random().toString(36).slice(2), k, name: name || "", by: mem.id, at: Date.now() } }, { merge: true }).catch(fail); },
   obs: info => { if (same(info, obsInfo)) return; obsInfo = info; hello(); },
   signIn: () => { const g = new GoogleAuthProvider(); g.setCustomParameters({ prompt: "select_account" });
