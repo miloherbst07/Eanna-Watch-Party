@@ -172,6 +172,7 @@
     <div class="brand"><img id="hLogo" alt=""><span>Watch Party Control</span></div>
     <div class="mini" id="mini"></div>
     <button class="btn sm" data-act="swapSides" title="Swap which side each team is on">⇄ Swap sides</button>
+    <button class="conn" id="syncBtn" data-act="syncOpen" title="Linked devices" style="font:inherit;cursor:pointer"><i></i><span>Devices</span></button>
     <span class="conn" id="conn" title="OBS connection"><i></i><span>OBS</span></span>
     <button class="btn" id="undoBtn" data-act="undo">↶ Undo</button>
   </div>
@@ -382,6 +383,10 @@
   <div class="tab" id="tab-connect">
     <div class="cols two">
       <div>
+        <section id="syncBox">
+          <h3>Linked devices</h3>
+          <div id="syncBody"><p class="hint">Loading…</p></div>
+        </section>
         <section>
           <h3>Connect to OBS</h3>
           <ol class="steps">
@@ -450,7 +455,8 @@
 (function () {
   'use strict';
   var E = window.EWP;
-  var STORE = 'eanna_wp_control';
+  var DEV = new URLSearchParams(location.search).get('dev'), key = function (k) { return DEV ? k + '_' + DEV : k; };
+  var STORE = key('eanna_wp_control');
   var S, A, G, OBS, UI;
   var history = [];
 
@@ -478,11 +484,12 @@
     try { lib = JSON.parse(localStorage.getItem(LIBKEY) || 'null'); } catch (e) {}
     LIB = Array.isArray(lib) ? lib : DEFAULT_LIB.map(function (t) { return { id: E.uid(), name: t[0], short: t[1], logo: '', scale: 100 }; });
   }
-  var LIBKEY = 'eanna_wp_library', LIB = [];
+  var LIBKEY = key('eanna_wp_library'), LIB = [];
   var DEFAULT_LIB = [['Tralee Warriors', 'TRALEE'], ['Killester', 'KILLESTER'], ['UCC Demons', 'UCC'], ['KCYMS', 'KCYMS'], ['Sligo All-Stars', 'SLIGO'],
     ['Ballincollig', 'BALLINCOLLIG'], ['Neptune', 'NEPTUNE'], ['Belfast Star', 'STAR'], ['UCD Marian', 'MARIAN'], ['St. Vincent\'s', 'VINCENTS'],
     ['Templeogue', 'TEMPLEOGUE'], ['Maree', 'MAREE'], ['Limerick Sport Eagles', 'EAGLES']];
   function saveLib() {
+    if (window.WPSync && !applying) WPSync.filesChanged();
     try { localStorage.setItem(LIBKEY, JSON.stringify(LIB)); return true; }
     catch (e) { toast('Library is full. Remove some logos or use smaller files.'); return false; }
   }
@@ -496,7 +503,7 @@
   var bus = new E.Bus({ eventSubs: 1 | 4 | 256, onStatus: function (st, d) { renderConn(st, d); if (st !== 'connected') { scenes = []; renderScenes(); } },
     onMessage: function (msg) { if (msg && msg.type === 'hello') broadcast('full'); } });
   bus.onObsReady = function () { broadcast('full'); refreshScenes(); };
-  var scenes = [], currentScene = '';
+  var scenes = [], currentScene = '', farObs = null;
   bus.onObsEvent = function (type, d) {
     if (type === 'CurrentProgramSceneChanged') { currentScene = d.sceneName; renderScenes(); }
     else if (type === 'SceneListChanged' || type === 'SceneCreated' || type === 'SceneRemoved' || type === 'SceneNameChanged') refreshScenes();
@@ -527,7 +534,10 @@
     if (G.mode === 'end') return G.period === 1 ? 'halftime' : (G.period >= 3 ? 'fullTime' : 'quarterBreak');
     return 'live';
   }
-  function autoScene() { if (OBS.autoSwitch && bus.obs.ready) switchScene(OBS.scenes[sceneKindForMode()]); }
+  function autoScene(remote) {
+    if (bus.obs.ready) { if (OBS.autoSwitch) switchScene(OBS.scenes[G.brb && OBS.scenes.brb ? 'brb' : sceneKindForMode()]); }
+    else if (!remote && window.WPSync) WPSync.cmd('auto');
+  }
   /* Countdown done: play the intro scene if there is one, then Live. The timer is a safety net in case OBS never says the video ended. */
   var introTimer = 0;
   function introToLive() { clearTimeout(introTimer); introTimer = 0; if (OBS.scenes.live && currentScene === OBS.scenes.intro) switchScene(OBS.scenes.live); }
@@ -550,17 +560,29 @@
   function broadcast(type) {
     var data = { settings: S, game: G };
     if (type === 'full') data.assets = A;
+    if (window.WPSync && !applying) { WPSync.changed(type !== 'full' && !gameSend); if (type === 'full') WPSync.filesChanged(); }
     bus.send({ type: type, data: data }, { frames: frames() });
   }
-  var bTimer = null;
+  var bTimer = null, applying = false, gameSend = false;
   function broadcastSoon(type) {
     clearTimeout(bTimer);
     bTimer = setTimeout(function () { broadcast(type); }, 120);
   }
 
   /* ---------- game actions ---------- */
-  function snap() { history.push(JSON.stringify(G)); if (history.length > 80) history.shift(); }
-  function commitGame() { save(); renderGame(); renderTop(); renderRoster(true); broadcast('state'); }
+  function snap() { history.push({ a: JSON.stringify(G), b: '' }); if (history.length > 80) history.shift(); }
+  function commitGame() {
+    var h = history[history.length - 1]; if (h && !h.b) h.b = JSON.stringify(G);
+    save(); renderGame(); renderTop(); renderRoster(true); gameSend = true; broadcast('state'); gameSend = false;
+  }
+  /* takes back only what was pressed on this device, so points added on another one stay */
+  function takeBack(h) {
+    var a = JSON.parse(h.a), b = JSON.parse(h.b || h.a), g = E.clone(G);
+    ['eanna', 'opp'].forEach(function (t) { g.scores[t] = g.scores[t].map(function (v, i) { return Math.max(0, v - ((b.scores[t][i] || 0) - (a.scores[t][i] || 0))); }); });
+    Object.keys(Object.assign({}, a.playerPts, b.playerPts)).forEach(function (id) { var d = (b.playerPts[id] || 0) - (a.playerPts[id] || 0); if (d) g.playerPts[id] = Math.max(0, (g.playerPts[id] || 0) - d); });
+    Object.keys(a).forEach(function (k) { if (k !== 'scores' && k !== 'playerPts' && JSON.stringify(a[k]) !== JSON.stringify(b[k]) && JSON.stringify(g[k]) === JSON.stringify(b[k])) g[k] = a[k]; });
+    return g;
+  }
   function popup(word, sub, team) { G.popup = { id: E.uid(), word: word, sub: sub || '', team: team || 'eanna', ts: Date.now() }; }
 
   function score(team, pts, pid) {
@@ -581,7 +603,7 @@
   var actions = {
     undo: function () {
       if (!history.length) { toast('Nothing to undo'); return; }
-      G = E.normaliseGame(JSON.parse(history.pop()), S);
+      G = E.normaliseGame(takeBack(history.pop()), S);
       commitGame(); toast('Undone');
     },
     setq: function (el) { snap(); G.brb = false; G.period = +el.dataset.i; G.mode = 'quarter'; G.twoMin = false; commitGame(); autoScene(); },
@@ -599,10 +621,7 @@
     },
     brb: function () {
       snap(); G.brb = !G.brb; commitGame();
-      if (bus.obs.ready && OBS.autoSwitch) {
-        if (G.brb && OBS.scenes.brb) switchScene(OBS.scenes.brb);
-        else if (!G.brb) switchScene(OBS.scenes[sceneKindForMode()]);
-      }
+      autoScene();
     },
     two: function () { snap(); G.twoMin = !G.twoMin; if (G.twoMin && G.mode === 'end') G.mode = 'quarter'; commitGame(); },
     score: function (el) { score(el.dataset.team, +el.dataset.pts, el.dataset.pid || null); },
@@ -636,6 +655,7 @@
       if (!(rem > 0) || c.fired) rem = Math.round((S.countdownMins || 2) * 60000);
       G.countdown = { running: true, endsAt: Date.now() + rem, remaining: rem, fired: false };
       commitGame(); renderCd();
+      if (!bus.obs.ready && window.WPSync) WPSync.cmd('soon');
       if (bus.obs.ready && OBS.scenes.startingSoon) switchScene(OBS.scenes.startingSoon);
     },
     cdPause: function () {
@@ -653,9 +673,13 @@
       G.countdown = { running: false, endsAt: 0, remaining: Math.round((S.countdownMins || 2) * 60000), fired: false };
       commitGame(); renderCd();
     },
+    syncOpen: function () { showTab('connect'); $('syncBox').scrollIntoView({ block: 'center' }); },
+    syncIn: function () { if (window.WPSync) WPSync.signIn(); else toast('No internet, so devices can\'t link yet'); },
+    syncStart: function () { if (window.WPSync) WPSync.start(); },
+    syncMine: function () { if (window.WPSync) WPSync.useMine(); },
     togglePreview: function () { UI.preview = !UI.preview; save(); renderPreview(); },
     pvMode: function (el) { UI.pvMode = el.dataset.m; save(); setPreviewSrc(); renderPreview(); },
-    scene: function (el) { switchScene(el.dataset.name); },
+    scene: function (el) { if (!bus.obs.ready && farObs && window.WPSync) WPSync.cmd('scene', el.dataset.name); else switchScene(el.dataset.name); },
     refreshScenes: function () { if (!bus.obs.ready) { toast('Connect to OBS first'); showTab('connect'); return; } refreshScenes(); },
 
     addPlayer: function () { S.players.push({ id: E.uid(), num: '', name: '' }); settingsChanged(); renderRoster(); var ins = document.querySelectorAll('#rosterBody input[data-pf="num"]'); if (ins.length) ins[ins.length - 1].focus(); },
@@ -1131,6 +1155,12 @@
   }
   function renderScenes() {
     var box = $('sceneBtns'), hint = $('sceneHint');
+    if (window.WPSync) WPSync.obs(bus.obs.ready ? { scenes: scenes, current: currentScene } : null);
+    if (!bus.obs.ready && farObs) {
+      hint.textContent = 'These change the scene on the Mac running OBS.';
+      box.innerHTML = (farObs.scenes || []).map(function (n) { var on = n === farObs.current; return '<button class="btn scenebtn' + (on ? ' live' : '') + '" data-act="scene" data-name="' + esc(n) + '">' + (on ? '<span class="dot"></span>' : '') + esc(n) + '</button>'; }).join('');
+      return;
+    }
     if (!bus.obs.ready) { box.innerHTML = ''; hint.textContent = 'Connect to OBS (Connect OBS tab) to switch scenes from here.'; return; }
     hint.textContent = OBS.autoSwitch ? 'Big bar buttons also switch scenes (set up in Connect OBS).' : '';
     box.innerHTML = scenes.map(function (n) {
@@ -1170,6 +1200,51 @@
   var tt;
   function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('on'); }, 1800); }
 
+  /* ---------- linked devices (sync.js) ---------- */
+  function typing() { var a = document.activeElement; return a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && a.type !== 'checkbox' && a.type !== 'range' && a.type !== 'file'; }
+  var later = false;
+  function redraw() { if (typing()) { later = true; renderTop(); return; } later = false; renderAll(); renderCd(); }
+  document.addEventListener('focusout', function () { if (later) setTimeout(function () { if (later && !typing()) redraw(); }, 60); });
+  var syncHtml = '';
+  window.WPPanel = {
+    key: key, toast: toast,
+    get: function () { return E.clone({ settings: S, game: G, assets: A, library: LIB }); },
+    apply: function (game, settings) {
+      var was = G.countdown || {}, sBefore = JSON.stringify(S);
+      applying = true;
+      S = E.mergeDefaults(settings, E.DEFAULT_SETTINGS); G = E.normaliseGame(game, S); save();
+      if (JSON.stringify(S) !== sBefore) redraw(); else if (typing()) { later = true; renderTop(); } else { renderGame(); renderTop(); renderRoster(true); renderCd(); }
+      broadcast('state'); applying = false;
+      if (was.running && !was.fired && G.countdown.fired) countdownDone();
+    },
+    applyFiles: function (assets, lib) { applying = true; A = E.mergeDefaults(assets, E.DEFAULT_ASSETS); if (Array.isArray(lib)) { LIB = lib; saveLib(); } save(); redraw(); broadcast('full'); applying = false; },
+    restore: function (b) { S = E.mergeDefaults(b.settings, E.DEFAULT_SETTINGS); G = E.normaliseGame(b.game, S); A = E.mergeDefaults(b.assets, E.DEFAULT_ASSETS); LIB = b.library || LIB; saveLib(); save(); renderAll(); gameSend = true; broadcast('full'); gameSend = false; toast('Now on every device'); },
+    remoteScenes: function (o) { if (JSON.stringify(o && [o.scenes, o.current]) === JSON.stringify(farObs && [farObs.scenes, farObs.current])) { farObs = o; return; } farObs = o; renderScenes(); },
+    runCmd: function (c) {
+      if (!bus.obs.ready || Math.abs(Date.now() - c.at) > 20000) return;
+      if (c.k === 'scene') switchScene(c.name);
+      else if (c.k === 'soon') { if (OBS.scenes.startingSoon) switchScene(OBS.scenes.startingSoon); }
+      else setTimeout(function () { autoScene(true); }, 150);
+    },
+    syncStatus: function (st) {
+      var b = $('syncBtn'), n = st.devices.length;
+      b.className = 'conn' + (st.on ? ' ok' : st.problem || st.offline ? ' err' : st.signedIn ? ' wait' : '');
+      b.lastElementChild.textContent = !st.signedIn ? 'Link devices' : st.offline ? 'Offline' : st.on ? n + (n === 1 ? ' device' : ' devices') : st.problem ? 'Not linked' : st.waiting ? 'Open on Mac' : 'Linking…';
+      var h = '';
+      if (!st.signedIn) h = '<p class="hint" style="margin-top:0">Sign in here on each device with the Google account you use for the Media Hub. The score, players, teams and countdown then stay the same on all of them.</p><button class="btn pri" data-act="syncIn">Sign in with Google</button>';
+      else {
+        h = '<p style="margin:0 0 10px;font-weight:800">' + (st.offline ? 'No internet. Anything you press here is kept and sent when it comes back.' : st.problem ? esc(st.problem) : st.on ? 'Linked. Every device shows the same game.' : st.waiting ? 'Signed in. Now open the panel on the Mac that has your teams set up, and sign in there too.' : 'Linking…') + '</p>' + (st.waiting ? '<button class="btn sm" data-act="syncStart">Start from this device instead</button>' : '') +
+          st.devices.map(function (d) { return '<div class="row" style="margin:6px 0"><span class="dot" style="background:var(--green);width:9px;height:9px;border-radius:50%;display:inline-block"></span><b>' + esc(d.n) + '</b>' + (d.me ? '<span class="hint" style="margin:0">this device</span>' : '') + (d.obs ? '<span class="hint" style="margin:0;color:var(--text)">running OBS</span>' : '') + '</div>'; }).join('') +
+          '<label class="f" style="margin-top:10px"><span>Name of this device</span><input type="text" id="syncName" maxlength="30" value="' + esc(st.name) + '"></label>' +
+          (st.problem ? '<button class="btn" data-act="syncIn">Use another Google account</button>' : '') +
+          (st.before ? '<p class="hint">This device had its own teams and scores before it was linked.</p><button class="btn sm" data-act="syncMine" data-confirm="Replace the game on every device?">Use this device\'s old set-up everywhere</button>' : '') +
+          '<p class="hint">Only the Mac running OBS needs the OBS connection below. Your phone or iPad can change scenes through it.</p>';
+      }
+      if (h !== syncHtml && !(document.activeElement && document.activeElement.id === 'syncName')) { syncHtml = h; $('syncBody').innerHTML = h; }
+    }
+  };
+  document.addEventListener('change', function (e) { if (e.target.id === 'syncName' && window.WPSync) WPSync.rename(e.target.value); });
+
   /* ---------- start ---------- */
   load();
   function cdRem() { var c = G.countdown || {}; return c.running ? Math.max(0, c.endsAt - Date.now()) : Math.max(0, c.remaining || 0); }
@@ -1182,7 +1257,7 @@
   }
   setInterval(function () {
     var c = G.countdown;
-    if (c && c.running && !c.fired && Date.now() >= c.endsAt) {
+    if (c && c.running && !c.fired && Date.now() >= c.endsAt + (bus.obs.ready || !farObs ? 0 : 3000)) {
       G.countdown = { running: false, endsAt: 0, remaining: 0, fired: true };
       commitGame();
       countdownDone();
@@ -1200,5 +1275,6 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { renderGame(); });
 })();
 </script>
+<script type="module" src="sync.js"></script>
 </body>
 </html>

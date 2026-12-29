@@ -3,7 +3,7 @@
 set -e
 SRC="/Users/milosfolder/Documents/Eanna 2026:27/Eanna Watch Party"
 cd ${0:A:h}
-cp "$SRC"/{control.html,shared.js,overlay.html,overlay-break.html,starting-soon.html,be-right-back.html} .
+cp "$SRC"/{control.html,shared.js,sync.js,overlay.html,overlay-break.html,starting-soon.html,be-right-back.html} .
 mkdir -p v2 && rsync -a --delete --exclude '*.pre-purple' --exclude '*.md' --exclude 'All 3D logos.jpg' "$SRC/v2/" v2/
 git add -A && (git diff --cached --quiet || git commit -qm "Sync from Watch Party folder $(date +%F)
 
