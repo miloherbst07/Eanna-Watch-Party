@@ -155,6 +155,15 @@
   .urlbox input { font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
   .toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(80px); background: #674dac; border: 1px solid var(--violet); padding: 10px 16px; border-radius: 10px; font-weight: 700; transition: transform .25s; z-index: 50; }
   .toast.on { transform: translateX(-50%) translateY(0); }
+  /* which side each team is on */
+  .sides { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; margin-top: 16px; padding: 14px; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; }
+  .sides .sd { text-align: center; min-width: 0; }
+  .sides .sd small { display: block; font-size: 11px; font-weight: 800; letter-spacing: .08em; color: var(--muted); margin-bottom: 6px; }
+  .sides .sd .big { width: 92px; height: 92px; margin: 0 auto 6px; border-radius: 16px; background: #fff; display: grid; place-items: center; overflow: hidden; padding: 5px; box-sizing: border-box; }
+  .sides .sd .big img { width: 100%; height: 100%; object-fit: contain; }
+  .sides .sd .big span { font: 700 22px var(--cond); color: #584293; }
+  .sides .sd b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  img.own { width: 100% !important; height: 100% !important; transform: none !important; object-fit: contain; padding: 3px; box-sizing: border-box; }
 </style>
 </head>
 <body>
@@ -162,6 +171,7 @@
   <div class="hrow">
     <div class="brand"><img id="hLogo" alt=""><span>Watch Party Control</span></div>
     <div class="mini" id="mini"></div>
+    <button class="btn sm" data-act="swapSides" title="Swap which side each team is on">⇄ Swap sides</button>
     <span class="conn" id="conn" title="OBS connection"><i></i><span>OBS</span></span>
     <button class="btn" id="undoBtn" data-act="undo">↶ Undo</button>
   </div>
@@ -279,7 +289,8 @@
           </div>
           <label class="szrow" style="margin-top:14px">Logo size on Starting Soon &amp; Be Right Back screens (both teams)<input type="range" min="50" max="200" step="5" data-path="screenLogoScale"></label>
           <p class="hint">Each team's own Size, Left/right and Up/down sliders above work on every screen too.</p>
-          <label class="check" style="margin-top:14px"><input type="checkbox" data-path="eannaFirst"> Show Éanna on the top line</label>
+          <div id="sides"></div>
+          <p class="hint">Swap moves the logos, names and scores together on every screen. Where teams are stacked, the left team is on the top line.</p>
         </section>
         <section>
           <h3>Team library <span class="r row"><button class="btn sm" data-act="libSaveOpp">Save current opponent</button><span class="btn sm pri file">+ Add logos<input type="file" accept="image/*" multiple id="libFiles"></span></span></h3>
@@ -434,6 +445,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="shared.js"></script>
+<script src="v2/wp3d.js"></script>
 <script>
 (function () {
   'use strict';
@@ -617,6 +629,7 @@
     },
     key: function (el) { snap(); var i = +el.dataset.i; G.keysDone[i] = !G.keysDone[i]; commitGame(); },
     resetGame: function () { snap(); G = E.normaliseGame(null, S); commitGame(); toast('Game reset. Undo brings it back.'); },
+    swapSides: function () { S.eannaFirst = !S.eannaFirst; settingsChanged(); renderTop(); renderGame(); renderFields(); toast(S.teams[S.eannaFirst ? 'eanna' : 'opp'].short + ' left, ' + S.teams[S.eannaFirst ? 'opp' : 'eanna'].short + ' right'); },
     togglePop: function (el) { var k = el.dataset.k; S[k] = S[k] === false; settingsChanged(); renderGame(); renderFields(); toast((k === 'popupsEanna' ? S.teams.eanna.short : S.teams.opp.short) + ' pop-ups ' + (S[k] ? 'on' : 'off')); },
     cdStart: function () {
       var c = G.countdown, rem = c.running ? Math.max(0, c.endsAt - Date.now()) : c.remaining;
@@ -718,6 +731,7 @@
         var le2 = LIB.filter(function (t) { return t.id === S.oppLibId; })[0];
         if (le2) { le2[el.dataset.path.split('.')[2]] = v; saveLib(); }
       }
+      if (/^teams\./.test(el.dataset.path)) renderSides();
       settingsChanged();
     } else if (el.dataset.pf) {
       var pl = S.players.filter(function (p) { return p.id === el.dataset.id; })[0]; if (!pl) return;
@@ -881,7 +895,7 @@
   function renderLibrary() {
     $('lib').innerHTML = LIB.map(function (t) {
       return '<div class="lib-item' + (S.oppLibId === t.id ? ' cur' : '') + '" data-id="' + esc(t.id) + '">' +
-        '<div class="circ">' + (t.logo ? '<img src="' + esc(t.logo) + '" alt="" style="' + libStyle(t) + '">' : '<span>' + esc((t.short || t.name || '?').slice(0, 3)) + '</span>') + '</div>' +
+        '<div class="circ">' + (builtIn(t.name, t.short) ? '<img class="own" src="' + builtIn(t.name, t.short) + '" alt="">' : t.logo ? '<img src="' + esc(t.logo) + '" alt="" style="' + libStyle(t) + '">' : '<span>' + esc((t.short || t.name || '?').slice(0, 3)) + '</span>') + '</div>' +
         '<div class="fields"><input type="text" value="' + esc(t.name) + '" data-lib="' + esc(t.id) + '" data-lf="name" placeholder="Team name">' +
         '<input type="text" value="' + esc(t.short) + '" data-lib="' + esc(t.id) + '" data-lf="short" placeholder="SHORT"></div>' +
         '<div class="acts"><label class="sz">Size<input type="range" min="40" max="180" step="5" value="' + (t.scale || 100) + '" data-lib="' + esc(t.id) + '" data-lf="scale"></label>' +
@@ -894,7 +908,7 @@
   }
   function renderOppPick() {
     var opts = '<option value="">Pick opponent…</option>' + LIB.map(function (t) {
-      return '<option value="' + esc(t.id) + '"' + (S.oppLibId === t.id ? ' selected' : '') + '>' + esc(t.name) + (t.logo ? '' : ' (no logo)') + '</option>';
+      return '<option value="' + esc(t.id) + '"' + (S.oppLibId === t.id ? ' selected' : '') + '>' + esc(t.name) + (t.logo || builtIn(t.name, t.short) ? '' : ' (no logo)') + '</option>';
     }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('select.opppick'), function (s) { s.innerHTML = opts; });
   }
@@ -917,13 +931,25 @@
   }
 
   /* ---------- rendering ---------- */
-  function logoS(t) {
+  function builtIn(name, short) { var k = window.WP3D ? WP3D.keyFor(name, short) : ''; return k ? 'v2/assets/3d/thumbs/' + k + '.webp' : ''; }
+  // what the stream shows: the built-in 3D club logo first, then an uploaded one
+  function logoImg(t) {
+    if (t === 'opp') { var b = builtIn(S.teams.opp.name, S.teams.opp.short); if (b) return '<img class="own" src="' + b + '" alt="">'; }
     var src = A[t === 'eanna' ? 'eannaLogo' : 'oppLogo'];
-    return '<span class="logo-s">' + (src ? '<img src="' + esc(src) + '" alt="" style="' + E.logoStyle(S, t) + '">' : '<span>' + esc((S.teams[t].short || '?').slice(0, 3)) + '</span>') + '</span>';
+    return src ? '<img src="' + esc(src) + '" alt="" style="' + E.logoStyle(S, t) + '">' : '<span>' + esc((S.teams[t].short || '?').slice(0, 3)) + '</span>';
+  }
+  function renderSides() {
+    var o = S.eannaFirst ? ['eanna', 'opp'] : ['opp', 'eanna'];
+    var side = function (t, w) { return '<div class="sd"><small>' + w + '</small><div class="big">' + logoImg(t) + '</div><b>' + esc(S.teams[t].short) + '</b></div>'; };
+    if ($('sides')) $('sides').innerHTML = '<div class="sides">' + side(o[0], 'LEFT') + '<button class="btn pri" data-act="swapSides">⇄ Swap sides</button>' + side(o[1], 'RIGHT') + '</div>';
+  }
+  function logoS(t) {
+    return '<span class="logo-s">' + logoImg(t) + '</span>';
   }
   function period() { return S.periods[G.period] || S.periods[0]; }
 
   function renderTop() {
+    renderSides();
     $('hLogo').src = A.eannaLogo || '';
     $('hLogo').style.visibility = A.eannaLogo ? 'visible' : 'hidden';
     var o = S.eannaFirst ? ['eanna', 'opp'] : ['opp', 'eanna'];
@@ -1039,7 +1065,7 @@
       var signed = function (n) { return (n > 0 ? '+' : '') + n; };
       box.style.display = 'block';
       box.innerHTML = '<div style="display:flex;align-items:center;gap:10px"><div class="thumb' + (isSlot ? ' slot' : '') + '" style="width:' + (isSlot ? 110 : 72) + 'px;height:72px;border-radius:12px">' +
-        (src ? '<img src="' + esc(src) + '" alt="" style="' + E.logoStyle(S, team, isSlot ? 'slot' : '') + '">' : '<span>No image</span>') + '</div>' +
+        (team === 'opp' && builtIn(S.teams.opp.name, S.teams.opp.short) ? logoImg('opp') : src ? '<img src="' + esc(src) + '" alt="" style="' + E.logoStyle(S, team, isSlot ? 'slot' : '') + '">' : '<span>No image</span>') + '</div>' +
         '<div><div style="font-weight:800;font-size:12px;margin-bottom:6px">' + IMG_LABEL[key] + '</div><div class="row">' +
         '<span class="btn sm file">Upload<input type="file" accept="image/*" data-asset="' + key + '"></span>' +
         (src ? '<button class="btn sm" data-act="clearImg" data-key="' + key + '">Remove</button>' : '') +
