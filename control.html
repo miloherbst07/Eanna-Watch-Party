@@ -521,7 +521,7 @@
     }).catch(function () {});
   }
   function guessSceneMap() {
-    var guess = { live: /^live/i, timeout: /time ?out/i, quarterBreak: /quarter|break/i, halftime: /half/i, fullTime: /post|full|final|end/i, startingSoon: /soon|count|starting/i, intro: /^intro/i, brb: /right back|brb/i };
+    var guess = { live: /^live/i, timeout: /time ?out/i, quarterBreak: /quarter|^break/i, halftime: /half/i, fullTime: /post|full|final|end/i, startingSoon: /soon|count|starting/i, intro: /^intro/i, brb: /right back|brb/i };
     Object.keys(guess).forEach(function (k) {
       if (OBS.scenes[k] && scenes.indexOf(OBS.scenes[k]) >= 0) return;
       var m = scenes.filter(function (n) { return guess[k].test(n) && !(k === 'quarterBreak' && /half/i.test(n)); })[0];
@@ -549,11 +549,12 @@
     if (OBS.cdAutoLive === false || !bus.obs.ready || !OBS.scenes.live) return;
     var intro = OBS.scenes.intro;
     if (OBS.cdIntro === false || !intro || scenes.indexOf(intro) < 0) { switchScene(OBS.scenes.live); return; }
-    switchScene(intro); clearTimeout(introTimer); introTimer = setTimeout(introToLive, 12000);
+    switchScene(intro); clearTimeout(introTimer); introTimer = setTimeout(introToLive, 46000);
   }
   function onMediaEnded(d) {
     /* the intro video only ever moves Intro -> Live; leaving it early must not trigger a switch */
     if (d && /intro/i.test(d.inputName || '')) { if (OBS.cdIntro !== false && currentScene === OBS.scenes.intro) introToLive(); return; }
+    if (/^ad /i.test(currentScene)) return;   // Ad Breaks finds its own way back (v2/ads.js)
     if (!OBS.autoReturn || !OBS.scenes.live || currentScene === OBS.scenes.live) return;
     var breaks = [OBS.scenes.timeout, OBS.scenes.quarterBreak, OBS.scenes.halftime].filter(Boolean);
     if (breaks.indexOf(currentScene) < 0) return;

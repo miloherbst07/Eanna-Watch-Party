@@ -105,11 +105,13 @@
   }
 
   /* ---------- modes ---------- */
-  function cdRemaining() { var c = G.countdown || {}; return c.running ? Math.max(0, (c.endsAt || 0) - Date.now()) : Math.max(0, c.remaining || 0); }
+  function cd() { return window.WP2_AUTO ? WP2_AUTO.fix(G.countdown || {}) : (G.countdown || {}); }
+  function cdRemaining() { var c = cd(); return c.running ? Math.max(0, (c.endsAt || 0) - Date.now()) : Math.max(0, c.remaining || 0); }
   function fmt(ms) { var s = Math.ceil(ms / 1000), m = Math.floor(s / 60); s %= 60; return m + ':' + (s < 10 ? '0' : '') + s; }
   function tick() {
     if (MODE !== 'soon') return;
-    var c = G.countdown || {}, rem = cdRemaining(), done = c.fired || (c.running && rem <= 0);
+    var c = cd(), rem = cdRemaining(), done = c.fired || (c.running && rem <= 0);
+    if (done && window.WP2_AUTO) WP2_AUTO.done();
     var el = $('cdTime');
     if (done) D.fit(el, S.countdownDone || "We're live!", 150, 900, 'o'); else D.text(el, fmt(rem), 196, 'o', { tab: true });
     el.classList.toggle('done', !!done);
@@ -188,7 +190,7 @@
     if (d) apply(d);
   } catch (e) {}
   render();
-  window.WP2 = { apply: apply };
+  window.WP2 = { apply: apply, mins: function () { return +S.countdownMins || 2; } };
   var bus = new E.Bus({ onMessage: function (m) { if (m && (m.type === 'full' || m.type === 'state')) apply(m.data || {}); } });
   bus.onObsReady = function () { bus.send({ type: 'hello' }, { skipStorage: true }); };
   if (params.get('obs') !== '0') bus.connectObs('ws://' + (params.get('host') || '127.0.0.1') + ':' + (params.get('port') || '4455'), params.get('pw') || '');
