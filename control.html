@@ -88,11 +88,13 @@
 
   .moments { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(120px, 100%), 1fr)); gap: 6px; }
   .moments .btn { padding: 12px 8px; background: #5f48a0; }
-  .keys .k { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; background: var(--panel2); margin-bottom: 6px; cursor: pointer; }
+  .keys .k { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; background: var(--panel2); margin-bottom: 6px; }
   .keys .k .box { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--line); display: grid; place-items: center; flex: none; }
   .keys .k.on .box { background: var(--orange); border-color: var(--orange); }
   .keys .k.on .box::after { content: '✓'; font-weight: 900; color: #fff; }
-  .keys .k span { font-weight: 700; }
+  .keys .k span { font-weight: 700; } .keys .k .t { flex: 1; min-width: 0; }
+  .kb { width: 48px; height: 44px; flex: none; border-radius: 10px; border: 2px solid var(--line); background: none; color: var(--muted); font: 900 20px var(--sans); cursor: pointer; }
+  .kb.yes.on { background: #27a862; border-color: #27a862; color: #fff; } .kb.no.on { background: #d93446; border-color: #d93446; color: #fff; }
 
   label.f { display: block; margin-bottom: 10px; }
   label.f > span { display: block; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
@@ -653,7 +655,7 @@
       var m = S.moments[+el.dataset.i]; if (!m) return;
       snap(); popup(m.word, m.sub, 'eanna'); commitGame();
     },
-    key: function (el) { snap(); var i = +el.dataset.i; G.keysDone[i] = !G.keysDone[i]; commitGame(); },
+    key: function (el) { snap(); var i = +el.dataset.i; var v = el.dataset.v === 'x' ? 'x' : true; G.keysDone[i] = G.keysDone[i] === v ? false : v; commitGame(); },
     resetGame: function () { snap(); G = E.normaliseGame(null, S); commitGame(); toast('Game reset. Undo brings it back.'); },
     swapSides: function () { S.eannaFirst = !S.eannaFirst; settingsChanged(); renderTop(); renderGame(); renderFields(); toast(S.teams[S.eannaFirst ? 'eanna' : 'opp'].short + ' left, ' + S.teams[S.eannaFirst ? 'opp' : 'eanna'].short + ' right'); },
     togglePop: function (el) { var k = el.dataset.k; S[k] = S[k] === false; settingsChanged(); renderGame(); renderFields(); toast((k === 'popupsEanna' ? S.teams.eanna.short : S.teams.opp.short) + ' pop-ups ' + (S[k] ? 'on' : 'off')); },
@@ -1034,7 +1036,7 @@
 
     $('keysHead').textContent = S.keysTitle;
     $('keysList').innerHTML = [0, 1, 2].map(function (i) {
-      return '<div class="k' + (G.keysDone[i] ? ' on' : '') + '" data-act="key" data-i="' + i + '"><span class="box"></span><span>' + esc(S.keys[i] || 'Key ' + (i + 1)) + '</span></div>';
+      var v = G.keysDone[i]; return '<div class="k"><span class="t">' + esc(S.keys[i] || 'Key ' + (i + 1)) + '</span><button class="kb yes' + (v === true ? ' on' : '') + '" data-act="key" data-v="1" data-i="' + i + '" aria-label="Done">✓</button><button class="kb no' + (v === 'x' ? ' on' : '') + '" data-act="key" data-v="x" data-i="' + i + '" aria-label="Not done">✕</button></div>';
     }).join('');
 
     var o = S.eannaFirst ? ['eanna', 'opp'] : ['opp', 'eanna'];

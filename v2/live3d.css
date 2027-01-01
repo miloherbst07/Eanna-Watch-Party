@@ -29,7 +29,9 @@ body:not(.v) .ph .nm,body:not(.v) .ph .pt b{color:rgba(223,219,231,.45);text-sha
 body:not(.v) .flash,body:not(.v) .first.flash{animation:fl3 1.2s ease}
 @keyframes fl3{0%{background:rgba(227,135,95,.75)}}
 body:not(.v) .key{background:rgba(20,14,54,.28);box-shadow:inset 0 2px 5px rgba(14,9,40,.4)}
-body:not(.v) .key.done{background:rgba(208,101,60,.34)}
+body:not(.v) .key.done{background:rgba(47,191,113,.3)}body:not(.v) .key.miss{background:rgba(226,58,74,.32)}
+body:not(.v) .key.done .n{background:linear-gradient(180deg,#6fe0a2,#27a862 55%,#1b8a4e);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 3px 0 #0f5530,0 6px 8px rgba(14,9,40,.4)}
+body:not(.v) .key.miss .n{background:linear-gradient(180deg,#f58590,#d93446 55%,#b32031);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 3px 0 #6b0f1b,0 6px 8px rgba(14,9,40,.4)}
 body:not(.v) .key .tx{color:#fff}
 body:not(.v) #scorers .head .mini{width:58px;height:58px;filter:drop-shadow(0 4px 4px rgba(14,9,40,.6))}
 body:not(.v) #scorers .head .mini .l3d{width:58px;height:58px}

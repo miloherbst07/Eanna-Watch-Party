@@ -637,12 +637,12 @@
     $('keysTitle').textContent = S.keysTitle; fit($('keysTitle'), 21, 13);
     var kl = '';
     for (var k = 0; k < 3; k++) {
-      kl += '<div class="key' + (G.keysDone[k] ? ' done' : '') + '" id="key' + k + '"><div class="n"><span>' + (k + 1) + '</span>' +
-        '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
+      kl += '<div class="key' + (G.keysDone[k] === 'x' ? ' done miss' : G.keysDone[k] ? ' done' : '') + '" id="key' + k + '"><div class="n"><span>' + (k + 1) + '</span>' +
+        '<svg viewBox="0 0 24 24"><path d="' + (G.keysDone[k] === 'x' ? 'M6.5 6.5l11 11M17.5 6.5l-11 11' : 'M5 12.5l4.5 4.5L19 7.5') + '" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
         '<div class="tx">' + E.esc(S.keys[k] || '') + '</div></div>';
     }
     $('keylist').innerHTML = kl;
-    for (k = 0; k < 3; k++) { if (G.keysDone[k] && prevKeys[k] === false) retrigger($('key' + k), 'pop'); prevKeys[k] = !!G.keysDone[k]; }
+    for (k = 0; k < 3; k++) { if (G.keysDone[k] && prevKeys[k] !== undefined && prevKeys[k] !== G.keysDone[k]) retrigger($('key' + k), 'pop'); prevKeys[k] = G.keysDone[k] || false; }
 
     renderTicker();
     renderBug(o, t0, t1);
