@@ -74,9 +74,9 @@
       speed: 90,
       items: [
         { platform: 'instagram', text: '@eannabasketball' },
-        { platform: 'tiktok', text: '[@tiktok handle]' },
-        { platform: 'facebook', text: '[Facebook page]' },
-        { platform: 'youtube', text: '[@youtube handle]' },
+        { platform: 'tiktok', text: '@eannabasketball' },
+        { platform: 'facebook', text: 'Éanna Basketball Club' },
+        { platform: 'youtube', text: '@eannabasketballclub' },
         { platform: 'web', text: 'eannabasketball.ie' }
       ]
     }
