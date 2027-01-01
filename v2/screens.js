@@ -20,7 +20,7 @@
   var labelHTML = '<div id="label" class="inL d1"><span class="live"><span class="dot"></span><b>ÉANNA</b></span><i></i><span id="lblMid">Watch Party</span><i></i><span>26/27</span><span class="lg">' + D.sprite('league', 3) + '</span></div>';
   var footHTML = '<div id="foot" class="in d6"><div id="tick"><div class="lab" id="tickLab">Follow us</div><div class="win"><div class="track" id="track"></div></div></div>' +
     '<div id="spons"><div class="cap">Partners</div><span class="pl">' + D.sprite('griffith', 0) + '</span><span class="pl">' + D.sprite('upmc', 0) + '</span></div></div>';
-  var crestHTML = '<div class="crest3d inS d2"><div class="glow"></div><div class="ring"></div><div class="ring r2"></div><div class="shadow"></div>' + D.sprite('eanna', 0) + '</div>';
+  var crestHTML = '<div class="crest3d inS d2"><div class="glow"></div><div class="ring"></div><div class="ring r2"></div><div class="shadow"></div>' + D.sprite('eanna', 0, '', true) + '</div>';
 
   var main = '';
   if (MODE === 'soon') {

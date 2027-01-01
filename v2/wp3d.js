@@ -1,4 +1,4 @@
-/* Éanna Watch Party 3D kit: real 3D logos (Blender renders, 24 frames there and back), 3D letters for any text, shared camera sway.
+/* Éanna Watch Party 3D kit: real 3D logos (Blender renders, there and back), 3D letters for any text, shared camera sway.
    window.WP3D.logo(name, short, uploadedSrc, isEanna) -> html    WP3D.text(el, 'ANY TEXT', px, 'w'|'o', opts) */
 (function () {
   'use strict';
@@ -12,11 +12,18 @@
     return '';
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /* smooth turn: 91 pictures = half the 6 s turn, one per video frame (ball: 60 = one spin in 2 s). Keys not in SMOOTH still use the old 24-picture sheets. */
+  var SMOOTH = /*SMOOTH*/{ ball: 1, ballincollig: 1, eanna: 1, griffith: 1, league: 1, upmc: 1 }/*END*/, tick = 0, t0 = 0;
   var WIDE = { griffith: 1, upmc: 1, league: 1 };   // wide logos turn less so the words stay readable
   function pos(ph, k) {
-    var t = performance.now() / 1000 + ph, f = k === 'ball' ? Math.floor(t * 12) % 24 : Math.round(11.5 - (WIDE[k] ? 5.5 : 11.5) * Math.cos(t * Math.PI * 2 / 6)); return (f % 6) * 20 + '% ' + Math.floor(f / 6) * 33.3333 + '%';
+    var t = tick / 30 + ph, n = tick + Math.round(ph * 30), f;
+    if (SMOOTH[k]) { if (k === 'ball') f = n % 60; else { f = n % 180; if (f > 90) f = 180 - f; } return (f % 10) * 100 / 9 + '% ' + Math.floor(f / 10) * 100 / (k === 'ball' ? 5 : 9) + '%'; }
+    f = k === 'ball' ? Math.floor(t * 12) % 24 : Math.round(11.5 - (WIDE[k] ? 5.5 : 11.5) * Math.cos(t * Math.PI * 2 / 6)); return (f % 6) * 20 + '% ' + Math.floor(f / 6) * 33.3333 + '%';
   }
-  function sprite(key, ph, cls) { return '<i class="l3d ' + (cls || '') + '" data-ph="' + ph + '" data-k="' + key + '" style="background-image:url(\'' + BASE + (key === 'ball' ? '' : 'logo-') + key + '.webp\');background-position:' + pos(ph, key) + '"></i>'; }
+  function sprite(key, ph, cls, big) {
+    var f = (key === 'ball' ? '' : 'logo-') + key + (SMOOTH[key] ? (big ? '-b' : '-s') : '');
+    return '<i class="l3d ' + (cls || '') + '" data-ph="' + ph + '" data-k="' + key + '" style="background-image:url(\'' + BASE + f + '.webp\');' + (SMOOTH[key] ? 'background-size:1000% ' + (key === 'ball' ? 600 : 1000) + '%;' : '') + 'background-position:' + pos(ph, key) + '"></i>';
+  }
   function logo(name, short, src, isEanna) {
     if (isEanna) return sprite('eanna', 0, 'ea');
     var k = keyFor(name, short); if (k) return sprite(k, 1.5);
@@ -24,7 +31,12 @@
     var s = '<span class="u3d">'; for (var i = 7; i >= 0; i--) s += '<img src="' + esc(src) + '" alt="" style="--i:' + i + '"' + (i ? ' class="bk"' : '') + '>';
     return s + '</span>';   // a logo with no 3D model: stacked copies turned in 3D space
   }
-  setInterval(function () { [].forEach.call(document.querySelectorAll('.l3d'), function (e) { var p = pos(+e.dataset.ph, e.dataset.k); if (e._p !== p) { e._p = p; e.style.backgroundPosition = p; } }); }, 1000 / 30);
+  /* one step per video frame: small timing wobbles never skip or repeat a picture; after a real pause it catches up */
+  (function f(now) {
+    requestAnimationFrame(f); if (!now) return; if (!t0) t0 = now;
+    var want = (now - t0) * 30 / 1000, was = tick; if (want - tick > 2.5) tick = Math.round(want); else if (want - tick >= .4) tick++;
+    if (tick !== was) [].forEach.call(document.querySelectorAll('.l3d'), function (e) { var p = pos(+e.dataset.ph, e.dataset.k); if (e._p !== p) { e._p = p; e.style.backgroundPosition = p; } });
+  })();
 
   /* ---- letters: px = height of a capital letter ---- */
   var CAP = .52;

@@ -475,7 +475,8 @@
     S = E.mergeDefaults(saved.settings, E.DEFAULT_SETTINGS);
     A = E.mergeDefaults(saved.assets, E.DEFAULT_ASSETS);
     G = E.normaliseGame(saved.game, S);
-    OBS = E.mergeDefaults(saved.obs, { host: '127.0.0.1', port: '4455', password: '', auto: false, autoSwitch: true, autoReturn: true, scenes: { live: '', timeout: '', quarterBreak: '', halftime: '', fullTime: '', startingSoon: '', intro: '', brb: '' }, cdAutoLive: true, cdIntro: true });
+    OBS = E.mergeDefaults(saved.obs, { host: '127.0.0.1', port: '4455', password: '', auto: false, autoSwitch: false, autoReturn: false, scenes: { live: '', timeout: '', quarterBreak: '', halftime: '', fullTime: '', startingSoon: '', intro: '', brb: '' }, cdAutoLive: true, cdIntro: true });
+    if (!OBS.byHand) { OBS.byHand = 1; OBS.autoSwitch = false; OBS.autoReturn = false; }   // Milo, 1 Jan 2027: only the Starting Soon countdown may move the screen by itself
     UI = E.mergeDefaults(saved.ui, { preview: true, tab: 'game', pvMode: 'h', mmiDone: false });
     if (E.isOldClubLogo(A.eannaLogo)) A.eannaLogo = E.CLUB_LOGO;
     if (!UI.mmiDone) {
@@ -1168,7 +1169,7 @@
       return;
     }
     if (!bus.obs.ready) { box.innerHTML = ''; hint.textContent = 'Connect to OBS (Connect OBS tab) to switch scenes from here.'; return; }
-    hint.textContent = OBS.autoSwitch ? 'Big bar buttons also switch scenes (set up in Connect OBS).' : '';
+    hint.textContent = OBS.autoSwitch ? 'Big bar buttons also switch scenes (set up in Connect OBS).' : 'These buttons only change the scoreboard. Change the screen in OBS.';
     box.innerHTML = scenes.map(function (n) {
       var live = n === currentScene;
       return '<button class="btn scenebtn' + (live ? ' live' : '') + '" data-act="scene" data-name="' + esc(n) + '">' + (live ? '<span class="dot"></span>' : '') + esc(n) + '</button>';

@@ -2,11 +2,12 @@
    - eye on = that video is lined up, and any other lined-up one is switched off. Transition = it plays.
    - once it is playing, its eye goes off and the PREVIEW shows where OBS goes when it ends:
      the screen you came from (Live, Halftime...). Click another screen, or another video, to change that.
-   - when it ends OBS goes there by itself, with the stinger. The video gets "✓ PLAYED - " and turns red.
+   - when it ends OBS goes to WHATEVER IS IN THE PREVIEW at that moment (Milo, 1 Jan), with the stinger. The video gets "✓ PLAYED - " and turns red.
+   - Transition pressed with no video picked: goes to the real Be Right Back screen (same picture, with music) instead of sitting silent
    - switching on "↺ CLEAR ALL TICKS" puts every name back */
 (function () {
   if (!window.obsstudio) return;
-  var SC = 'Ad Breaks', MARK = '✓ PLAYED - ', CLEAR = '↺ CLEAR ALL TICKS', ws, n = 0, P = {}, busy = 0, prog = '', prev = '', home = 'Live', studio = true, playing = '', prime = '', moved = 0;
+  var SC = 'Ad Breaks', MARK = '✓ PLAYED - ', CLEAR = '↺ CLEAR ALL TICKS', ws, n = 0, P = {}, busy = 0, prog = '', prev = '', home = 'Live', studio = true, playing = '', prime = '', moved = 0, BRB = 'Be Right Back', stood = false, from = false, fixing = 0;
   function rq(t, d) { return new Promise(function (ok, no) { var id = 'a' + n++; P[id] = [ok, no]; ws.send(JSON.stringify({ op: 6, d: { requestType: t, requestId: id, requestData: d || {} } })); setTimeout(function () { if (P[id]) { delete P[id]; no(new Error(t + ' timeout')); } }, 4000); }); }
   async function videos() {   // every video, inside folders or not
     var o = [], top = (await rq('GetSceneItemList', { sceneName: SC })).sceneItems;
@@ -19,9 +20,22 @@
   function colour(v, on) { return rq('SetSceneItemPrivateSettings', { sceneName: v.box, sceneItemId: v.id, sceneItemSettings: on ? { 'color-preset': 1, color: '#99c0392b' } : { 'color-preset': 0, color: '' } }).catch(function () {}); }
   function off(v) { return rq('SetSceneItemEnabled', { sceneName: v.box, sceneItemId: v.id, sceneItemEnabled: false }); }
   function onProgram(name) {
-    if (name === SC && prog && prog !== SC && prog !== 'Intro' && prog !== 'Starting Soon') home = prog;
+    if (name === SC && prog && prog !== SC && prog !== 'Intro' && prog !== 'Starting Soon' && !(stood && prog === BRB)) home = prog;
+    if (name === SC && stood) from = true; if (name !== BRB) stood = false;
     if (name !== SC) playing = '';   // left early by hand: nothing more to do for that video
     prog = name;
+  }
+  async function empty() {         // Ad Breaks is on air: is anything playing?
+    if (from && playing) {         // the video picked from that stand-in screen: go back to where you really were, not to it
+      from = false; if ((await rq('GetCurrentPreviewScene')).currentPreviewSceneName === BRB) await rq('SetCurrentPreviewScene', { sceneName: home }); return;
+    }
+    if (prog !== SC || playing || !studio || fixing) return;
+    for (var v of await videos()) if ((await rq('GetMediaInputStatus', { inputName: v.name })).mediaState === 'OBS_MEDIA_STATE_PLAYING') return;
+    if (prog !== SC || playing || fixing) return; fixing = 1;
+    var was = (await rq('GetCurrentSceneTransition')).transitionName, back = home;
+    try { await rq('SetCurrentSceneTransition', { transitionName: 'Cut' }); await rq('SetCurrentProgramScene', { sceneName: BRB }); stood = true; home = back; await new Promise(function (ok) { setTimeout(ok, 350); }); }
+    finally { await rq('SetCurrentSceneTransition', { transitionName: was }); fixing = 0; }
+    await rq('SetCurrentPreviewScene', { sceneName: SC });   // ready to pick the video
   }
   async function started(name) {
     if (name === playing || name === prime) return;
@@ -37,8 +51,6 @@
     playing = '';
     var v = (await videos()).find(function (x) { return x.name === name; });
     if (studio) {
-      var to = (await rq('GetCurrentPreviewScene')).currentPreviewSceneName;
-      if (to === SC && !(await videos()).some(function (x) { return x.on && x.name !== name; })) await rq('SetCurrentPreviewScene', { sceneName: home });
       await rq('TriggerStudioModeTransition');
     } else await rq('SetCurrentProgramScene', { sceneName: home });
     if (!v) return;
@@ -70,7 +82,7 @@
       if (x.op === 0) ws.send(JSON.stringify({ op: 1, d: { rpcVersion: 1, eventSubscriptions: 4 | 16 | 128 | 256 | 1024 } }));
       if (x.op === 2) (async function () { studio = (await rq('GetStudioModeEnabled')).studioModeEnabled; prog = (await rq('GetCurrentProgramScene')).currentProgramSceneName; })().catch(function () {});
       if (x.op === 7) { var p = P[x.d.requestId]; delete P[x.d.requestId]; if (p) x.d.requestStatus.result ? p[0](x.d.responseData) : p[1](new Error(x.d.requestStatus.comment)); }
-      if (x.op === 5) { var e = x.d.eventType, d = x.d.eventData; if (e === 'CurrentProgramSceneChanged') onProgram(d.sceneName); if (e === 'SceneTransitionStarted') moved = Date.now(); if (e === 'StudioModeStateChanged') studio = d.studioModeEnabled; if (e === 'MediaInputPlaybackStarted') started(d.inputName).catch(function () {}); if (e === 'MediaInputPlaybackEnded') ended(d.inputName).catch(function () {}); if (e === 'SceneItemEnableStateChanged') toggled(d).catch(function () {}); }
+      if (x.op === 5) { var e = x.d.eventType, d = x.d.eventData; if (e === 'CurrentProgramSceneChanged') onProgram(d.sceneName); if (e === 'SceneTransitionStarted') moved = Date.now(); if (e === 'SceneTransitionEnded') setTimeout(function () { empty().catch(function () {}); }, 400); if (e === 'StudioModeStateChanged') studio = d.studioModeEnabled; if (e === 'MediaInputPlaybackStarted') started(d.inputName).catch(function () {}); if (e === 'MediaInputPlaybackEnded') ended(d.inputName).catch(function () {}); if (e === 'SceneItemEnableStateChanged') toggled(d).catch(function () {}); }
     };
     ws.onclose = function () { setTimeout(go, 4000); };
   }
