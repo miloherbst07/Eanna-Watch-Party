@@ -612,7 +612,7 @@
       G = E.normaliseGame(takeBack(history.pop()), S);
       commitGame(); toast('Undone');
     },
-    setq: function (el) { snap(); G.brb = false; G.period = +el.dataset.i; G.mode = 'quarter'; G.twoMin = false; commitGame(); autoScene(); },
+    setq: function (el) { snap(); G.brb = false; G.period = +el.dataset.i; G.mode = 'quarter'; G.twoMin = false; commitGame(); },   // Q1-OT only change the scoreboard, never the OBS screen
     nextq: function () {
       if (G.period >= S.periods.length - 1) { toast('Already in the last period'); return; }
       snap(); G.brb = false; G.period++; G.mode = 'quarter'; G.twoMin = false; commitGame(); autoScene();

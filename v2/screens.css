@@ -108,8 +108,8 @@ html,body{width:1920px;height:1080px;overflow:hidden;background:var(--ink);color
 #soon .right{position:absolute;left:850px;right:100px;top:166px;translate:calc(var(--u,0)*-22px) 0}
 #soon .stack{margin-top:34px}
 #cdTime{margin-top:44px;height:212px;transform-origin:0 60%}
-#cdTime.final{animation:beat 1s ease-in-out infinite}
-#cdTime.done{margin-top:64px}
+#cdTime.final{opacity:1;animation:beat 1s ease-in-out infinite} /* keeps the last ten seconds on screen: without opacity the numbers dropped back to hidden */
+#cdTime.done{margin-top:64px;opacity:1;animation:none}
 @keyframes beat{50%{transform:scale(1.04)}}
 #match{display:flex;align-items:center;gap:22px;margin-top:6px;height:200px}
 #match .logo{width:200px;height:200px;flex:none;filter:drop-shadow(0 18px 18px rgba(14,9,40,.55))}
