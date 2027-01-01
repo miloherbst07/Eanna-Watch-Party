@@ -542,6 +542,7 @@
     return 'live';
   }
   function autoScene(remote) {
+    if (!OBS.autoSwitch) return;   // off = no button on any device moves the OBS screen
     if (bus.obs.ready) { if (OBS.autoSwitch) switchScene(OBS.scenes[G.brb && OBS.scenes.brb ? 'brb' : sceneKindForMode()]); }
     else if (!remote && window.WPSync) WPSync.cmd('auto');
   }
